@@ -816,7 +816,7 @@ const App = () => {
   const [, setAuditLogs] = useState([]);
   const DEFAULT_SYSTEM_SETTINGS = {
     company_name: 'جمعية رعاية الأيتام بمحافظة حفر الباطن (تراؤف)',
-    fiscal_year: '2026',
+    fiscal_year: '2025',
     currency: 'SAR',
     prefix_asset: 'AST',
     prefix_transfer: 'TRF',
@@ -825,7 +825,12 @@ const App = () => {
   const [systemSettings, setSystemSettings] = useState(() => {
     try {
       const saved = localStorage.getItem('traouf_system_settings');
-      if (saved) return { ...DEFAULT_SYSTEM_SETTINGS, ...JSON.parse(saved) };
+      const migrated = localStorage.getItem('traouf_fiscal_year_default_v2025');
+      if (saved) {
+        const merged = { ...DEFAULT_SYSTEM_SETTINGS, ...JSON.parse(saved) };
+        if (!migrated) merged.fiscal_year = '2025';
+        return merged;
+      }
     } catch { /* ignore invalid saved settings */ }
     return DEFAULT_SYSTEM_SETTINGS;
   });
@@ -995,13 +1000,23 @@ const App = () => {
   const [journalPage, setJournalPage] = useState(1);
   const [selectedJournal, setSelectedJournal] = useState(null);
   const [, setAccountsList] = useState([]);
-  const FISCAL_YEARS = ['2030', '2029', '2028', '2027', '2026', '2025'];
+  const FISCAL_YEARS = ['2025', '2026', '2027', '2028', '2029', '2030'];
   const [fiscalYear, setFiscalYear] = useState(() => {
     try {
+      if (!localStorage.getItem('traouf_fiscal_year_default_v2025')) {
+        localStorage.setItem('traouf_fiscal_year_default_v2025', '1');
+        localStorage.setItem('traouf_fiscal_year', '2025');
+        const savedSettings = localStorage.getItem('traouf_system_settings');
+        if (savedSettings) {
+          const parsed = JSON.parse(savedSettings);
+          localStorage.setItem('traouf_system_settings', JSON.stringify({ ...parsed, fiscal_year: '2025' }));
+        }
+        return '2025';
+      }
       const saved = localStorage.getItem('traouf_fiscal_year');
       if (saved && Number(saved) >= 2025) return saved;
     } catch { /* ignore */ }
-    return '2026';
+    return '2025';
   });
   useEffect(() => {
     try { localStorage.setItem('traouf_fiscal_year', fiscalYear); } catch { /* ignore */ }
@@ -1527,7 +1542,11 @@ const App = () => {
     if (logsData) setAuditLogs(logsData);
     
     const { data: setts } = await supabase.from('system_settings').select('*').limit(1).maybeSingle();
-    if (setts) setSystemSettings(setts);
+    if (setts) {
+      let activeFiscalYear = '2025';
+      try { activeFiscalYear = localStorage.getItem('traouf_fiscal_year') || '2025'; } catch { /* ignore */ }
+      setSystemSettings({ ...setts, fiscal_year: activeFiscalYear });
+    }
     
     const { data: notifs } = await supabase.from('notifications').select('*').order('created_at', { ascending: false });
     if (notifs) setDbNotifications(notifs);
@@ -4517,7 +4536,7 @@ const renderDepreciation = () => {
           </div>
           <div>
             <label style={{fontSize:'0.85rem', fontWeight:700, display:'block', marginBottom:'0.5rem'}}>السنة المالية</label>
-            <input name="fiscal_year" type="text" defaultValue={systemSettings.fiscal_year} required style={{padding:'0.75rem', width:'100%', borderRadius:'8px', border:'1px solid var(--border)', background:'transparent', color:'var(--text)'}} />
+            <input key={systemSettings.fiscal_year || fiscalYear} name="fiscal_year" type="text" defaultValue={systemSettings.fiscal_year || fiscalYear} required style={{padding:'0.75rem', width:'100%', borderRadius:'8px', border:'1px solid var(--border)', background:'transparent', color:'var(--text)'}} />
           </div>
           <div>
             <label style={{fontSize:'0.85rem', fontWeight:700, display:'block', marginBottom:'0.5rem'}}>العملة الأساسية للنظام</label>
