@@ -21,12 +21,25 @@ const formatCompactSAR = (v) => {
   return `${Math.round(x)} ر.س`;
 };
 
-const resaleRateForCategory = (cat = '') => {
+const VEHICLE_NAME_RE = /باص|سيار|جيب|هايلكس|فورتشنر|حافل|هايس|فان|ميتسوبيشي|هواندي|هونداي|تويوتا|نيسان/;
+const NON_AUCTIONABLE_NAME_RE = /بواب|برنامج|نظام|تطبيق|تطوير|ترخيص|رخصة|موقع|تصميم|دراسة|لوحات الدعاية|إعلان|اعلان|ترميم|تأسيس|اثاث المكاتب الإدارية|أثاث المكاتب الإدارية/;
+
+export const isNonAuctionableAsset = (a = {}) => {
+  const cat = String(a?.category || '');
+  const nm = String(a?.name || '');
+  if (NON_AUCTIONABLE_NAME_RE.test(nm)) return true;
+  if (/مبان|عقار|أوقاف|اوقاف/.test(cat) && !VEHICLE_NAME_RE.test(nm)) return true;
+  return false;
+};
+
+const resaleRateForCategory = (cat = '', name = '') => {
   const c = String(cat);
-  if (/مركب|سيار|باص/.test(c)) return 0.12;
+  const nm = String(name);
+  if (NON_AUCTIONABLE_NAME_RE.test(nm)) return 0;
+  if (VEHICLE_NAME_RE.test(nm) || /مركب|سيار|باص/.test(c)) return 0.12;
+  if (/مبان|عقار|أوقاف|اوقاف/.test(c)) return 0;
   if (/تقني|حاسب|أجهز|آلات|معدات/.test(c)) return 0.08;
   if (/أثاث|اثاث/.test(c)) return 0.05;
-  if (/مبان|عقار|أوقاف|اوقاف/.test(c)) return 0;
   return 0.05;
 };
 
@@ -130,12 +143,12 @@ export function runAutonomousAgents({
     const dep = num(a.accumulatedDep);
     const nbv = a.netBookValue != null ? num(a.netBookValue) : Math.max(0, cost - dep);
     const depPct = Math.min(100, Math.max(0, (dep / cost) * 100));
-    const resaleRate = resaleRateForCategory(a.category);
-    const isBuilding = /مبان|عقار|أوقاف|اوقاف/.test(String(a.category || ''));
-    const estimatedResale = isBuilding ? 0 : Math.round(cost * resaleRate);
+    const nonAuctionable = isNonAuctionableAsset(a);
+    const resaleRate = nonAuctionable ? 0 : resaleRateForCategory(a.category, a.name);
+    const estimatedResale = nonAuctionable ? 0 : Math.round(cost * resaleRate);
 
     if (nbv <= 1 || dep >= cost * 0.99) {
-      const canAuction = !isBuilding && cost >= 5000 && resaleRate > 0;
+      const canAuction = !nonAuctionable && cost >= 5000 && resaleRate > 0;
       fullyDepreciated.push({
         id: a.id || a.code || '—',
         name: a.name || 'أصل بدون اسم',
@@ -149,7 +162,7 @@ export function runAutonomousAgents({
         estimatedResale,
         bucket: 'fullyDep',
         priority: canAuction ? 1 : 2,
-        recommendation: canAuction ? 'طرح للبيع / مزاد' : 'استبعاد دفتري'
+        recommendation: canAuction ? 'طرح للبيع / مزاد' : 'استبعاد / تقييم دفتري'
       });
     } else if (depPct >= 80 && depPct < 99 && nbv > 1) {
       nearEndOfLife.push({
@@ -162,7 +175,7 @@ export function runAutonomousAgents({
         accumulatedDep: dep,
         nbv: Math.max(0, Math.round(nbv * 100) / 100),
         depPct: Math.round(depPct),
-        estimatedResale: isBuilding ? 0 : Math.round(nbv * 0.5 + cost * resaleRate * 0.5),
+        estimatedResale: nonAuctionable ? 0 : Math.round(nbv * 0.5 + cost * resaleRate * 0.5),
         bucket: 'nearEnd',
         priority: 3,
         recommendation: 'إحلال استباقي'
@@ -174,7 +187,7 @@ export function runAutonomousAgents({
     .filter(a => /تالف|معطل|متوقف|مستبعد|خردة/.test(String(a.status || '')))
     .map(a => {
       const cost = num(a.cost);
-      const resale = Math.round(cost * resaleRateForCategory(a.category) * 0.5);
+      const resale = Math.round(cost * resaleRateForCategory(a.category, a.name) * 0.5);
       return {
         id: a.id || a.code || '—',
         name: a.name || 'صنف',

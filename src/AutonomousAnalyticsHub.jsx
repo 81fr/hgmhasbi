@@ -82,7 +82,7 @@ export default function AutonomousAnalyticsHub({
     return disposal.items.filter(it => {
       if (disposalFilter === 'auction' && it.recommendation !== 'طرح للبيع / مزاد') return false;
       if (disposalFilter === 'nearEnd' && it.bucket !== 'nearEnd') return false;
-      if (disposalFilter === 'writeoff' && it.recommendation !== 'استبعاد دفتري') return false;
+      if (disposalFilter === 'writeoff' && it.recommendation !== 'استبعاد / تقييم دفتري') return false;
       if (q) {
         const hay = `${it.id} ${it.name} ${it.category} ${it.department}`.toLowerCase();
         if (!hay.includes(q)) return false;
@@ -310,7 +310,7 @@ export default function AutonomousAnalyticsHub({
                   { key: 'all', label: `الكل (${disposal.items.length})` },
                   { key: 'auction', label: `طرح للبيع / مزاد (${disposal.auctionCandidatesCount})` },
                   { key: 'nearEnd', label: `إحلال استباقي (${disposal.nearEndCount})` },
-                  { key: 'writeoff', label: `استبعاد دفتري (${disposal.fullyDepCount - disposal.auctionCandidatesCount})` }
+                  { key: 'writeoff', label: `استبعاد / تقييم دفتري (${disposal.fullyDepCount - disposal.auctionCandidatesCount})` }
                 ].map(f => (
                   <button
                     key={f.key}
@@ -402,9 +402,9 @@ export default function AutonomousAnalyticsHub({
                 <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>موزعة على {newItems.byCategory.length} فئات</div>
               </div>
               <div className="stat-card" style={{ borderTop: '3px solid #8b5cf6' }}>
-                <div className="val-sub">عُهَد ميدانية حديثة (2025+)</div>
+                <div className="val-sub">عُهَد ميدانية حديثة (2025م+)</div>
                 <div className="val-big" style={{ color: '#8b5cf6' }}>{newItems.recentCustodyCount.toLocaleString('en-US')}</div>
-                <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>سُجلت خلال 2025–2026</div>
+                <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>مرتبطة بالسنة المالية {meta.fiscalYear}م وما بعدها</div>
               </div>
               <div className="stat-card" style={{ borderTop: '3px solid #f59e0b' }}>
                 <div className="val-sub">أصناف المستودع النشطة</div>
