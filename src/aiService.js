@@ -163,6 +163,30 @@ export function mapToOpenAIVoice(voiceId = 'fahad') {
   return isFemale ? 'nova' : 'alloy';
 }
 
+const WHISPER_HALLUCINATIONS = [
+  'موسيقى', 'موسيقي', 'اشتركوا في القناة', 'اشترك في القناة', 'لا تنسوا الاشتراك',
+  'شكراً للمشاهدة', 'شكرا للمشاهدة', 'ترجمة', 'ترجمه', 'ترجمة نانسى', 'نانسي قنقر',
+  'تابعونا', 'نهاية الفيديو', 'شكراً لكم', 'شكرا لكم', 'أعوذ بالله', 'بسم الله',
+  'thank you', 'thanks for watching', 'subscribe', 'you', 'music', 'bye', 'subtitles'
+];
+
+/** ينظّف مخرجات Whisper ويرفض هلوسات الصمت المعروفة مثل "موسيقى" */
+export function cleanWhisperTranscript(rawText = '', blobSize = 0) {
+  if (blobSize > 0 && blobSize < 1200) return '';
+  const cleaned = String(rawText || '').trim();
+  if (!cleaned) return '';
+  const stripped = cleaned
+    .replace(/[[\]()（）{}*♪♫.,،؛:!؟?\-–—_"'`~]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!stripped || stripped.length < 2) return '';
+  const lower = stripped.toLowerCase();
+  if (WHISPER_HALLUCINATIONS.some(h => lower === h || lower === `${h} فقط` || lower.startsWith('ترجمة ') || lower.startsWith('موسيقى '))) {
+    return '';
+  }
+  return cleaned;
+}
+
 export class AIService {
   constructor(apiKey, provider = 'groq', opts = {}) {
     this.provider = provider;
@@ -370,17 +394,21 @@ ${enabled.map(t => `- ${t.name} ${t.params}: ${t.desc}`).join('\n')}${nav}`;
   }
 
   async transcribeAudio(audioBlob) {
+    if (!audioBlob || (typeof audioBlob.size === 'number' && audioBlob.size < 1200)) {
+      return '';
+    }
     const formData = new FormData();
     formData.append('file', audioBlob, 'audio.webm');
     formData.append('model', GROQ_MODELS.stt);
     formData.append('language', 'ar');
     formData.append('temperature', '0');
-    formData.append('prompt', 'محادثة بلهجة سعودية: النظام المحاسبي، تراؤف، العهدة، مجمع الإهلاك، أصل ثابت، مستودع، جرد، فاتورة، مورد، وش، الحين، أبغى.');
+    formData.append('prompt', 'محادثة بلهجة سعودية: النظام المحاسبي، تراؤف، العُهْدَة، العُهَد، مجمع الإهلاك، أصل ثابت، مستودع، جرد، فاتورة، مورد، وش، الحين، أبغى، نَوْف.');
     const res = await fetch(this.sttUrl, { method: 'POST', headers: { Authorization: `Bearer ${this.apiKey}` }, body: formData });
     if (!res.ok) throw new Error(friendlyError(res.status));
     const data = await res.json();
-    logAIEvent({ type: 'voice-in', ok: true });
-    return (data.text || '').trim();
+    const cleaned = cleanWhisperTranscript(data.text || '', audioBlob.size || 0);
+    if (cleaned) logAIEvent({ type: 'voice-in', ok: true });
+    return cleaned;
   }
 
   /* ------------------------------ الصوت البشري المتقدم ------------------------------ */

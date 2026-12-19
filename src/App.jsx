@@ -1,6 +1,8 @@
-import { AIService } from './aiService.js';
+import { AIService, cleanWhisperTranscript } from './aiService.js';
 import { NAV_PAGES } from './aiConfig.js';
 import { runAutonomousAgents } from './autonomousAgents.js';
+import { parseUploadedFile } from './fileParser.js';
+import { stopAllSpeech } from './voiceLibrary.js';
 import React, { useState, useMemo, useEffect, useRef, lazy, Suspense } from 'react';
 import { 
   LayoutGrid, Box, FileText, Shuffle, PieChart, ClipboardList, Settings, BarChart3, Database,
@@ -8,7 +10,7 @@ import {
   Edit, Trash2, Download, QrCode, Target, Shield, Laptop, Search, Bell, ChevronDown,
   MoreHorizontal, Bot, Brain, BrainCircuit, Sparkles, MessageSquare, Send, X, Zap, Mic, MicOff,
   Volume2, VolumeX, Plus, UserCircle, Warehouse, Package, PackageCheck, PackagePlus,
-  RotateCcw, ScanLine, MapPin, ArrowRightLeft, TrendingDown, Eye, Boxes, Upload, Wrench, RefreshCw, Users, Calculator, History, Clock, Printer, Network, Menu
+  RotateCcw, ScanLine, MapPin, ArrowRightLeft, TrendingDown, Eye, Boxes, Upload, Wrench, RefreshCw, Users, Calculator, History, Clock, Printer, Network, Menu, PhoneCall, PhoneOff
 } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { 
@@ -788,16 +790,31 @@ const App = () => {
         return [{ role: 'bot', text: greet }];
       }
     } catch(e) {}
-    return [{ role: 'bot', text: `🇸🇦 يا هلا ومسهلا! أنا «${localStorage.getItem('aiName') || 'تراؤف AI'}» مستشارك الذكي. كيف أقدر أخدمك اليوم؟` }];
+    return [{ role: 'bot', text: `يا هلا ومسهلا! أنا «${localStorage.getItem('aiName') || 'تراؤف AI'}» مستشارك الذكي. كيف أقدر أخدمك اليوم؟` }];
   });
   useEffect(() => {
     try { localStorage.setItem('traouf_chat_messages', JSON.stringify(chatMessages.slice(-40))); } catch { /* ignore */ }
   }, [chatMessages]);
   const [chatInput, setChatInput] = useState('');
-
+  const [attachedFile, setAttachedFile] = useState(null);
+  const [isParsingFile, setIsParsingFile] = useState(false);
+  const [liveVoiceMode, setLiveVoiceMode] = useState(false);
+  const [liveVoicePhase, setLiveVoicePhase] = useState('idle'); // idle | listening | transcribing | thinking | speaking | error
+  const [liveTranscript, setLiveTranscript] = useState('');
+  const [liveVoiceError, setLiveVoiceError] = useState('');
+  const [liveUsingFallbackRec, setLiveUsingFallbackRec] = useState(false);
 
   const [isListening, setIsListening] = useState(false);
   const [isTyping, setIsTyping] = useState(false);
+  const chatFileInputRef = useRef(null);
+  const liveVoiceActiveRef = useRef(false);
+  const speechRecRef = useRef(null);
+  const liveRecorderRef = useRef(null);
+  const liveStreamRef = useRef(null);
+  const liveAudioCtxRef = useRef(null);
+  const liveRetryTimerRef = useRef(null);
+  const chatMessagesRef = useRef(chatMessages);
+  useEffect(() => { chatMessagesRef.current = chatMessages; }, [chatMessages]);
   const [autoSpeak, setAutoSpeak] = useState(() => {
     try {
       const saved = localStorage.getItem('traouf_auto_speak');
@@ -1276,24 +1293,50 @@ const App = () => {
   const speak = (text, opts = {}) => {
     try {
       const ai = new AIService(aiApiKey || null, aiProvider || 'groq');
-      ai.speak(text, opts);
+      return ai.speak(text, opts);
     } catch (e) {
       console.warn('AIService speak fallback:', e);
+      return { engine: null, done: Promise.resolve() };
     }
   };
 
-  const handleSendChatMessage = async (textToSend) => {
-    const userInput = (textToSend != null ? textToSend : chatInput).trim();
-    if (!userInput || isTyping) return;
+  const handleChatFileSelect = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setIsParsingFile(true);
+    try {
+      const parsed = await parseUploadedFile(file);
+      setAttachedFile(parsed);
+      if (parsed.warning) {
+        showToast(`⚠️ ${parsed.name}: ${parsed.warning}`);
+      } else {
+        showToast(`✅ تم قراءة الملف «${parsed.name}» (${parsed.summary}) — اضغط «حلّل الملف الآن»`);
+      }
+    } catch (err) {
+      console.error('File parse error:', err);
+      showToast('❌ تعذرت قراءة الملف: ' + (err?.message || 'صيغة غير مدعومة'));
+    } finally {
+      setIsParsingFile(false);
+    }
+  };
+
+  const handleSendChatMessage = async (textToSend, { fromVoice = false, fileOverride = null } = {}) => {
+    const fileToUse = fileOverride || attachedFile;
+    const rawInput = (textToSend != null ? textToSend : chatInput).trim();
+    const userInput = rawInput || (fileToUse ? `حلّل الملف المرفق «${fileToUse.name}» واستخرج أهم الأرقام والملاحظات والشذوذات والتوصيات العملية.` : '');
+    if (!userInput || isTyping) return { content: '', ok: false };
 
     sfx.playClick();
-    setChatMessages(prev => [...prev, { role: 'user', text: userInput }]);
-    setChatInput('');
+    const displayText = fileToUse ? `📎 ${fileToUse.name}${rawInput ? `\n${rawInput}` : `\n${userInput}`}` : userInput;
+    const prevMsgs = chatMessagesRef.current || chatMessages;
+    setChatMessages(prev => [...prev, { role: 'user', text: displayText }]);
+    if (!fromVoice) setChatInput('');
+    if (fileToUse) setAttachedFile(null);
     setIsTyping(true);
 
     setTimeout(() => chatEndRef.current?.scrollIntoView({ behavior: 'smooth' }), 100);
 
-    let botResponse = '';
     try {
       const liveData = {
         assets,
@@ -1312,52 +1355,342 @@ const App = () => {
       });
 
       const history = [
-        ...chatMessages.map(m => ({ role: m.role === 'bot' ? 'assistant' : 'user', content: m.text })),
+        ...prevMsgs.slice(-18).map(m => ({ role: m.role === 'bot' ? 'assistant' : 'user', content: m.text })),
         { role: 'user', content: userInput }
       ];
+
+      const extraContext = fileToUse
+        ? `اسم الملف: ${fileToUse.name} (${fileToUse.sizeKB} KB)\nالملخص المحلي: ${fileToUse.summary}\n${fileToUse.warning ? `تنبيه: ${fileToUse.warning}\n` : ''}\n${fileToUse.content || ''}`
+        : '';
 
       const result = await ai.chat(history, {
         enableTools: true,
         view,
-        extraContext: window.aiFileContext || ''
+        extraContext
       });
-      botResponse = result.content || "أبشر، تم تنفيذ المطلوب.";
-      setChatMessages(prev => [...prev, { role: 'bot', text: botResponse }]);
-      window.aiFileContext = "";
+      const finalReply = result.content || 'أبشر، تم تنفيذ المطلوب.';
+      setChatMessages(prev => [...prev, { role: 'bot', text: finalReply }]);
+      if (!fromVoice && autoSpeak && finalReply) {
+        speak(finalReply, { question: userInput, exactText: true });
+      }
+      return { content: finalReply, ok: true };
     } catch (err) {
       console.error(err);
-      setChatMessages(prev => [...prev, { role: 'bot', text: "❌ " + (err.message || "تعذر إكمال الرد، يرجى المحاولة لاحقاً") }]);
+      const errMsg = err?.message || 'تعذر إكمال الرد، يرجى المحاولة لاحقاً';
+      setChatMessages(prev => [...prev, { role: 'bot', text: '❌ ' + errMsg }]);
+      return { content: errMsg, ok: false };
     } finally {
       setIsTyping(false);
-      if (autoSpeak && botResponse) {
-        speak(botResponse, { question: userInput, exactText: true });
-      }
       setTimeout(() => chatEndRef.current?.scrollIntoView({ behavior: 'smooth' }), 100);
     }
   };
 
   const [mediaRecorder, setMediaRecorder] = useState(null);
+
+  const cleanupLiveMedia = () => {
+    if (liveRetryTimerRef.current) {
+      clearTimeout(liveRetryTimerRef.current);
+      liveRetryTimerRef.current = null;
+    }
+    if (speechRecRef.current) {
+      try { speechRecRef.current.onresult = null; speechRecRef.current.onerror = null; speechRecRef.current.onend = null; speechRecRef.current.abort(); } catch { /* ignore */ }
+      speechRecRef.current = null;
+    }
+    if (liveRecorderRef.current) {
+      try {
+        if (liveRecorderRef.current.state !== 'inactive') liveRecorderRef.current.stop();
+      } catch { /* ignore */ }
+      liveRecorderRef.current = null;
+    }
+    if (liveStreamRef.current) {
+      try { liveStreamRef.current.getTracks().forEach(t => t.stop()); } catch { /* ignore */ }
+      liveStreamRef.current = null;
+    }
+    if (liveAudioCtxRef.current) {
+      try { liveAudioCtxRef.current.close(); } catch { /* ignore */ }
+      liveAudioCtxRef.current = null;
+    }
+  };
+
+  const stopLiveVoiceCall = () => {
+    liveVoiceActiveRef.current = false;
+    cleanupLiveMedia();
+    stopAllSpeech();
+    setLiveVoiceMode(false);
+    setLiveVoicePhase('idle');
+    setLiveTranscript('');
+    setLiveVoiceError('');
+    setLiveUsingFallbackRec(false);
+  };
+
+  useEffect(() => {
+    return () => {
+      liveVoiceActiveRef.current = false;
+      cleanupLiveMedia();
+      stopAllSpeech();
+    };
+  }, []);
+
+  const processLiveVoiceText = async (rawText) => {
+    if (!liveVoiceActiveRef.current) return;
+    const text = cleanWhisperTranscript(rawText || '', 0);
+    if (!text) {
+      if (liveVoiceActiveRef.current) {
+        setLiveTranscript('');
+        setLiveVoicePhase('listening');
+        liveRetryTimerRef.current = setTimeout(() => listenOneTurnLive(), 250);
+      }
+      return;
+    }
+    setLiveTranscript(text);
+    setLiveVoicePhase('thinking');
+    const reply = await handleSendChatMessage(text, { fromVoice: true });
+    if (!liveVoiceActiveRef.current) return;
+    if (reply.ok && reply.content) {
+      setLiveVoicePhase('speaking');
+      try {
+        const sp = speak(reply.content, { question: text, exactText: true });
+        await sp.done;
+      } catch { /* ignore */ }
+    }
+    if (liveVoiceActiveRef.current) {
+      setLiveTranscript('');
+      setLiveVoicePhase('listening');
+      liveRetryTimerRef.current = setTimeout(() => listenOneTurnLive(), 350);
+    }
+  };
+
+  const startLiveFallbackRecorder = async () => {
+    setLiveUsingFallbackRec(true);
+    setLiveVoicePhase('listening');
+    setLiveVoiceError('');
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (!liveVoiceActiveRef.current) {
+        stream.getTracks().forEach(t => t.stop());
+        return;
+      }
+      liveStreamRef.current = stream;
+      const recorder = new MediaRecorder(stream);
+      const chunks = [];
+      let speechDetected = false;
+      let lastVoiceTs = Date.now();
+      const startedTs = Date.now();
+
+      // مراقبة الصمت لإرسال الكلام تلقائياً عند توقف المستخدم عن الحديث
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      let rafId = null;
+      if (AudioCtx) {
+        try {
+          const ctx = new AudioCtx();
+          liveAudioCtxRef.current = ctx;
+          const src = ctx.createMediaStreamSource(stream);
+          const analyser = ctx.createAnalyser();
+          analyser.fftSize = 512;
+          src.connect(analyser);
+          const data = new Uint8Array(analyser.frequencyBinCount);
+          const checkSilence = () => {
+            if (!liveVoiceActiveRef.current || recorder.state === 'inactive') return;
+            analyser.getByteFrequencyData(data);
+            const avg = data.reduce((s, v) => s + v, 0) / data.length;
+            if (avg > 14) {
+              speechDetected = true;
+              lastVoiceTs = Date.now();
+            }
+            if ((speechDetected && Date.now() - lastVoiceTs > 1800) || (Date.now() - startedTs > 15000)) {
+              try { recorder.stop(); } catch { /* ignore */ }
+              return;
+            }
+            rafId = requestAnimationFrame(checkSilence);
+          };
+          rafId = requestAnimationFrame(checkSilence);
+        } catch { /* fallback to manual stop button */ }
+      }
+
+      recorder.ondataavailable = (ev) => { if (ev.data && ev.data.size > 0) chunks.push(ev.data); };
+      recorder.onstop = async () => {
+        if (rafId) cancelAnimationFrame(rafId);
+        if (liveAudioCtxRef.current) { try { liveAudioCtxRef.current.close(); } catch { /* ignore */ } liveAudioCtxRef.current = null; }
+        if (liveStreamRef.current) { try { liveStreamRef.current.getTracks().forEach(t => t.stop()); } catch { /* ignore */ } liveStreamRef.current = null; }
+        liveRecorderRef.current = null;
+        if (!liveVoiceActiveRef.current) return;
+        const blob = new Blob(chunks, { type: 'audio/webm' });
+        if (blob.size < 1200) {
+          setLiveVoicePhase('listening');
+          liveRetryTimerRef.current = setTimeout(() => listenOneTurnLive(), 400);
+          return;
+        }
+        setLiveVoicePhase('transcribing');
+        try {
+          const ai = new AIService(aiApiKey || null, aiProvider || 'groq');
+          const text = await ai.transcribeAudio(blob);
+          await processLiveVoiceText(text);
+        } catch (err) {
+          setLiveVoiceError(err?.message || 'تعذر تفريغ الصوت.');
+          setLiveVoicePhase('error');
+        }
+      };
+      recorder.start();
+      liveRecorderRef.current = recorder;
+    } catch {
+      setLiveVoiceError('يرجى السماح بصلاحية الميكروفون من إعدادات المتصفح لبدء المحادثة الصوتية.');
+      setLiveVoicePhase('error');
+    }
+  };
+
+  const listenOneTurnLive = () => {
+    if (!liveVoiceActiveRef.current) return;
+    cleanupLiveMedia();
+    setLiveVoiceError('');
+    setLiveTranscript('');
+    setLiveVoicePhase('listening');
+
+    const SpeechRecognition = typeof window !== 'undefined' ? (window.SpeechRecognition || window.webkitSpeechRecognition) : null;
+    if (SpeechRecognition) {
+      setLiveUsingFallbackRec(false);
+      let finalCaptured = '';
+      let erroredFatal = false;
+      try {
+        const rec = new SpeechRecognition();
+        rec.lang = 'ar-SA';
+        rec.interimResults = true;
+        rec.continuous = false;
+        rec.maxAlternatives = 1;
+        speechRecRef.current = rec;
+
+        rec.onresult = (event) => {
+          let interim = '';
+          for (let i = event.resultIndex; i < event.results.length; i++) {
+            const tr = event.results[i][0]?.transcript || '';
+            if (event.results[i].isFinal) finalCaptured += ` ${tr}`;
+            else interim += ` ${tr}`;
+          }
+          setLiveTranscript((finalCaptured + interim).trim());
+        };
+        rec.onerror = (ev) => {
+          const code = ev?.error || '';
+          if (code === 'not-allowed' || code === 'service-not-allowed') {
+            erroredFatal = true;
+            setLiveVoiceError('يرجى السماح بصلاحية الميكروفون من المتصفح.');
+            setLiveVoicePhase('error');
+            liveVoiceActiveRef.current = false;
+          } else if (code === 'network' || code === 'audio-capture') {
+            erroredFatal = true;
+            startLiveFallbackRecorder();
+          }
+        };
+        rec.onend = () => {
+          speechRecRef.current = null;
+          if (!liveVoiceActiveRef.current || erroredFatal) return;
+          const captured = finalCaptured.trim();
+          if (captured) {
+            processLiveVoiceText(captured);
+          } else {
+            liveRetryTimerRef.current = setTimeout(() => listenOneTurnLive(), 250);
+          }
+        };
+        rec.start();
+        return;
+      } catch {
+        // التراجع تلقائياً إلى MediaRecorder + Whisper
+      }
+    }
+    startLiveFallbackRecorder();
+  };
+
+  const startLiveVoiceCall = () => {
+    sfx.playClick();
+    stopAllSpeech();
+    setLiveVoiceMode(true);
+    setLiveVoiceError('');
+    setLiveTranscript('');
+    liveVoiceActiveRef.current = true;
+    listenOneTurnLive();
+  };
+
+  const interruptLiveSpeech = () => {
+    stopAllSpeech();
+    if (liveVoiceActiveRef.current) {
+      listenOneTurnLive();
+    }
+  };
+
+  const finishLiveRecordingNow = () => {
+    if (liveRecorderRef.current && liveRecorderRef.current.state !== 'inactive') {
+      try { liveRecorderRef.current.stop(); } catch { /* ignore */ }
+    }
+  };
+
   const startListening = async () => {
+    if (liveVoiceMode) { stopLiveVoiceCall(); return; }
     if (isListening && mediaRecorder) {
       mediaRecorder.stop();
       setIsListening(false);
       return;
     }
-    if (!aiApiKey) { showToast('⚠️ يرجى إضافة مفتاح Groq API في الإعدادات لتفعيل التحليل الصوتي.'); return; }
+    if (isListening && speechRecRef.current) {
+      try { speechRecRef.current.stop(); } catch { /* ignore */ }
+      setIsListening(false);
+      return;
+    }
+
+    const SpeechRecognition = typeof window !== 'undefined' ? (window.SpeechRecognition || window.webkitSpeechRecognition) : null;
+    if (SpeechRecognition) {
+      try {
+        const rec = new SpeechRecognition();
+        rec.lang = 'ar-SA';
+        rec.interimResults = true;
+        rec.continuous = false;
+        let finalText = '';
+        rec.onresult = (ev) => {
+          let interim = '';
+          for (let i = ev.resultIndex; i < ev.results.length; i++) {
+            const tr = ev.results[i][0]?.transcript || '';
+            if (ev.results[i].isFinal) finalText += ` ${tr}`;
+            else interim += ` ${tr}`;
+          }
+          const combined = (finalText + interim).trim();
+          if (combined) setChatInput(combined);
+        };
+        rec.onend = () => {
+          setIsListening(false);
+          speechRecRef.current = null;
+          const cleaned = cleanWhisperTranscript(finalText.trim(), 0);
+          if (cleaned) {
+            setChatInput(cleaned);
+            showToast('✅ اكتمل التفريغ الصوتي');
+          }
+        };
+        rec.onerror = () => {
+          setIsListening(false);
+          speechRecRef.current = null;
+        };
+        speechRecRef.current = rec;
+        rec.start();
+        setIsListening(true);
+        showToast('🎙️ تكلّم الآن باللهجة السعودية...');
+        return;
+      } catch { /* fallback to Whisper */ }
+    }
+
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       const recorder = new MediaRecorder(stream);
       const chunks = [];
-      recorder.ondataavailable = e => chunks.push(e.data);
+      recorder.ondataavailable = e => { if (e.data && e.data.size > 0) chunks.push(e.data); };
       recorder.onstop = async () => {
         showToast('⏳ جاري تحليل الصوت...');
         const blob = new Blob(chunks, { type: 'audio/webm' });
-        const ai = new AIService(aiApiKey, aiProvider);
+        const ai = new AIService(aiApiKey || null, aiProvider || 'groq');
         try {
           const text = await ai.transcribeAudio(blob);
-          setChatInput(text);
-          showToast('✅ اكتمل التفريغ');
-        } catch(err) {
+          if (text) {
+            setChatInput(text);
+            showToast('✅ اكتمل التفريغ الصوتي');
+          } else {
+            showToast('⚠️ لم يتم التقاط كلام واضح، جرّب التحدث بصوت أوضح.');
+          }
+        } catch (err) {
           showToast('❌ خطأ في تحليل الصوت: ' + err.message);
         }
         stream.getTracks().forEach(t => t.stop());
@@ -1365,7 +1698,8 @@ const App = () => {
       recorder.start();
       setMediaRecorder(recorder);
       setIsListening(true);
-    } catch(err) {
+      showToast('🎙️ جاري التسجيل... اضغط المايك مرة أخرى للإرسال');
+    } catch {
       showToast('❌ تعذر الوصول للميكروفون');
     }
   };
@@ -6102,52 +6436,73 @@ const renderDepreciation = () => {
       {isChatOpen && (
         <div style={{position:'fixed', bottom:'5rem', left:'2rem', width:'420px', maxWidth:'calc(100vw - 2.5rem)', height:'620px', maxHeight:'calc(100vh - 6.5rem)', background:'var(--modal-bg)', borderRadius:'24px', boxShadow:'0 25px 50px -12px rgba(0,0,0,0.4)', zIndex:950, display:'flex', flexDirection:'column', border:'1px solid var(--border)', overflow:'hidden', animation:'slideUp 0.3s ease-out'}}>
           {/* AI Header - Manafez Brand */}
-          <div style={{background:'linear-gradient(135deg, var(--brand-teal) 0%, var(--brand-green) 100%)', color:'white', padding:'1.5rem', display:'flex', justifyContent:'space-between', alignItems:'center'}}>
-            <div style={{display:'flex', alignItems:'center', gap:'0.75rem'}}>
-              <div style={{background:'rgba(255,255,255,0.2)', padding:'0.4rem 0.6rem', borderRadius:'12px', position:'relative', display:'flex', alignItems:'center', justifyContent:'center'}}>
-                 <span style={{fontSize:'1.6rem', lineHeight:1}}>{aiIcon || '🤖'}</span>
-                 <div style={{position:'absolute', bottom:'-2px', right:'-2px', width:'10px', height:'10px', background:'#fff', borderRadius:'50%', border:'2px solid var(--brand-green)'}}></div>
+          <div style={{background:'linear-gradient(135deg, var(--brand-teal) 0%, var(--brand-green) 100%)', color:'white', padding:'0.95rem 1.15rem', display:'flex', flexDirection:'column', gap:'0.65rem'}}>
+            <div style={{display:'flex', justifyContent:'space-between', alignItems:'center', gap:'0.5rem'}}>
+              <div style={{display:'flex', alignItems:'center', gap:'0.65rem', minWidth:0}}>
+                <div style={{background:'rgba(255,255,255,0.2)', padding:'0.35rem 0.55rem', borderRadius:'12px', position:'relative', display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0}}>
+                   <span style={{fontSize:'1.45rem', lineHeight:1}}>{aiIcon || '🤖'}</span>
+                   <div style={{position:'absolute', bottom:'-2px', right:'-2px', width:'9px', height:'9px', background:'#fff', borderRadius:'50%', border:'2px solid var(--brand-green)'}}></div>
+                </div>
+                <div style={{minWidth:0}}>
+                   <div style={{fontWeight:800, fontSize:'0.98rem', overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap'}}>
+                     {aiName || 'تراؤف AI'}
+                   </div>
+                   <div style={{fontSize:'0.69rem', opacity:0.92, whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis'}}>متصل • لهجة سعودية حية • بيانات النظام</div>
+                </div>
               </div>
-              <div>
-                 <div style={{fontWeight:800, fontSize:'1rem'}}>
-                   {aiName || 'تراؤف AI'}
-                 </div>
-                 <div style={{fontSize:'0.7rem', opacity:0.9}}>متصل • لهجة سعودية حية • بيانات النظام</div>
+              <div style={{display:'flex', gap:'0.3rem', alignItems:'center', flexShrink:0}}>
+                 <button type="button" onClick={() => setAutoSpeak(!autoSpeak)} style={{background:'rgba(255,255,255,0.16)', border:'none', color:'white', cursor:'pointer', opacity: autoSpeak ? 1 : 0.6, width:'30px', height:'30px', borderRadius:'8px', display:'flex', alignItems:'center', justifyContent:'center'}} title="التحدث تلقائياً">
+                    {autoSpeak ? <Volume2 size={16}/> : <VolumeX size={16}/>}
+                 </button>
+                 <button type="button" style={{background:'rgba(255,255,255,0.16)', border:'none', color:'white', cursor:'pointer', width:'30px', height:'30px', borderRadius:'8px', display:'flex', alignItems:'center', justifyContent:'center'}} onClick={() => { stopLiveVoiceCall(); setIsChatOpen(false); }} title="إغلاق"><X size={17} /></button>
               </div>
             </div>
-            <div style={{display:'flex', gap:'0.5rem', alignItems:'center'}}>
+            <div style={{display:'flex', gap:'0.45rem', alignItems:'center'}}>
+               <button
+                  type="button"
+                  data-testid="live-voice-toggle-btn"
+                  onClick={() => (liveVoiceMode ? stopLiveVoiceCall() : startLiveVoiceCall())}
+                  style={{
+                    flex: 1,
+                    background: liveVoiceMode ? '#ef4444' : 'rgba(255,255,255,0.24)',
+                    border: liveVoiceMode ? '1px solid #fecaca' : '1px solid rgba(255,255,255,0.38)',
+                    color:'white', cursor:'pointer', padding:'6px 10px', borderRadius:'10px',
+                    fontSize:'0.75rem', display:'flex', alignItems:'center', justifyContent:'center', gap:'5px', fontWeight:800,
+                    whiteSpace:'nowrap', boxShadow: liveVoiceMode ? '0 0 12px rgba(239,68,68,0.55)' : 'none'
+                  }}
+                  title={liveVoiceMode ? 'إنهاء المحادثة الصوتية المباشرة' : 'بدء محادثة صوتية مباشرة مع المساعد'}
+               >
+                  {liveVoiceMode ? <><PhoneOff size={14} /> إنهاء المحادثة الصوتية</> : <><PhoneCall size={14} /> محادثة صوتية مباشرة</>}
+               </button>
                <button 
                   type="button"
-                  onClick={() => { sfx.playClick(); setView('ai-studio'); setIsChatOpen(false); }} 
-                  style={{background:'rgba(255,255,255,0.25)', border:'none', color:'white', cursor:'pointer', padding:'4px 9px', borderRadius:'8px', fontSize:'0.72rem', display:'flex', alignItems:'center', gap:'4px', fontWeight:800}}
+                  onClick={() => { stopLiveVoiceCall(); sfx.playClick(); setView('ai-studio'); setIsChatOpen(false); }} 
+                  style={{background:'rgba(255,255,255,0.18)', border:'1px solid rgba(255,255,255,0.28)', color:'white', cursor:'pointer', padding:'6px 10px', borderRadius:'10px', fontSize:'0.74rem', display:'flex', alignItems:'center', gap:'4px', fontWeight:800, whiteSpace:'nowrap'}}
                   title="فتح استوديو الذكاء الاصطناعي وتخصيص اللهجة"
                >
-                  <BrainCircuit size={14} /> استوديو الذكاء ✨
+                  <BrainCircuit size={14} /> استوديو الذكاء
                </button>
-               <button onClick={() => setAutoSpeak(!autoSpeak)} style={{background:'transparent', border:'none', color:'white', cursor:'pointer', opacity: autoSpeak ? 1 : 0.5}} title="التحدث تلقائياً">
-                  {autoSpeak ? <Volume2 size={20}/> : <VolumeX size={20}/>}
-               </button>
-               <button style={{background:'transparent', border:'none', color:'white', cursor:'pointer'}} onClick={() => setIsChatOpen(false)}><X size={20} /></button>
             </div>
           </div>
 
           {/* Messages Area */}
-          <div style={{flex:1, padding:'1.5rem', overflowY:'auto', display:'flex', flexDirection:'column', gap:'1.25rem', background:'var(--bg)'}}>
+          <div style={{flex:1, padding:'1.25rem', overflowY:'auto', display:'flex', flexDirection:'column', gap:'1.1rem', background:'var(--bg)'}}>
             {chatMessages.map((msg, i) => (
-              <div key={i} style={{alignSelf: msg.role === 'bot' ? 'flex-start' : 'flex-end', display:'flex', flexDirection:'column', gap:'0.25rem', maxWidth:'85%'}}>
+              <div key={i} style={{alignSelf: msg.role === 'bot' ? 'flex-start' : 'flex-end', display:'flex', flexDirection:'column', gap:'0.25rem', maxWidth:'88%'}}>
                 <div style={{
                   background: msg.role === 'bot' ? 'var(--card-bg)' : 'linear-gradient(135deg, var(--brand-teal), var(--brand-green))', 
                   color: msg.role === 'bot' ? 'var(--text)' : 'white', 
-                  padding:'1rem 1.25rem', 
+                  padding:'0.9rem 1.1rem', 
                   borderRadius: msg.role === 'bot' ? '0 16px 16px 16px' : '16px 16px 0 16px', 
-                  fontSize:'0.9rem', lineHeight:1.6,
+                  fontSize:'0.88rem', lineHeight:1.65,
+                  whiteSpace:'pre-wrap',
                   boxShadow: msg.role === 'bot' ? 'var(--shadow-sm)' : 'var(--shadow-accent)',
                   border: msg.role === 'bot' ? '1px solid var(--border)' : 'none'
                 }}>
                   {msg.text}
                 </div>
                 <div style={{fontSize:'0.68rem', color:'var(--text-muted)', display:'flex', justifyContent: msg.role === 'bot' ? 'space-between' : 'flex-end', alignItems:'center', padding:'0 0.5rem'}}>
-                  <span>{msg.role === 'bot' ? 'تراؤف ذكاء اصطناعي 🇸🇦' : 'أنت'}</span>
+                  <span>{msg.role === 'bot' ? 'تراؤف AI • المساعد الذكي' : 'أنت'}</span>
                   {msg.role === 'bot' && (
                     <button
                       type="button"
@@ -6171,20 +6526,163 @@ const renderDepreciation = () => {
             <div ref={chatEndRef} />
           </div>
 
+          {/* Live Direct Voice Conversation Panel */}
+          {liveVoiceMode && (
+            <div
+              data-testid="live-voice-panel"
+              style={{
+                padding: '0.85rem 1rem',
+                background: 'linear-gradient(135deg, rgba(13, 148, 136, 0.14), rgba(16, 185, 129, 0.08))',
+                borderTop: '1px solid rgba(13, 148, 136, 0.4)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '0.5rem'
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.82rem', fontWeight: 800, color: liveVoicePhase === 'error' ? '#ef4444' : 'var(--brand-teal)' }}>
+                  <span style={{
+                    width: 10, height: 10, borderRadius: '50%',
+                    background: liveVoicePhase === 'listening' ? '#10b981' : liveVoicePhase === 'speaking' ? '#0ea5e9' : liveVoicePhase === 'error' ? '#ef4444' : '#f59e0b',
+                    boxShadow: liveVoicePhase === 'error' ? 'none' : '0 0 10px currentColor',
+                    display: 'inline-block'
+                  }} />
+                  {liveVoicePhase === 'listening' && 'أستمع لك الآن... تكلّم مباشرة'}
+                  {liveVoicePhase === 'transcribing' && 'جاري تفريغ كلامك بدقة...'}
+                  {liveVoicePhase === 'thinking' && 'جاري تحليل البيانات وإعداد الرد...'}
+                  {liveVoicePhase === 'speaking' && 'المساعد يتحدث الآن...'}
+                  {liveVoicePhase === 'error' && 'تنبيه في المحادثة الصوتية'}
+                  {liveVoicePhase === 'idle' && 'جاهز لبدء الحديث'}
+                </div>
+                <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)', fontWeight: 700 }}>
+                  {liveUsingFallbackRec ? 'Whisper' : 'ar-SA مباشر'}
+                </span>
+              </div>
+
+              {(liveTranscript || liveVoiceError) && (
+                <div style={{
+                  fontSize: '0.79rem',
+                  color: liveVoiceError ? '#ef4444' : 'var(--text)',
+                  background: 'var(--card-bg)',
+                  border: `1px solid ${liveVoiceError ? 'rgba(239,68,68,0.4)' : 'var(--border)'}`,
+                  padding: '0.45rem 0.65rem',
+                  borderRadius: '8px',
+                  lineHeight: 1.5
+                }}>
+                  {liveVoiceError || `«${liveTranscript}»`}
+                </div>
+              )}
+
+              <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
+                {liveVoicePhase === 'speaking' && (
+                  <button
+                    type="button"
+                    onClick={interruptLiveSpeech}
+                    style={{ flex: 1, padding: '0.4rem 0.7rem', borderRadius: '8px', border: '1px solid var(--brand-teal)', background: 'var(--card-bg)', color: 'var(--brand-teal)', fontWeight: 800, fontSize: '0.75rem', cursor: 'pointer' }}
+                  >
+                    🎙️ مقاطعة والتحدث
+                  </button>
+                )}
+                {liveUsingFallbackRec && liveVoicePhase === 'listening' && (
+                  <button
+                    type="button"
+                    onClick={finishLiveRecordingNow}
+                    style={{ flex: 1, padding: '0.4rem 0.7rem', borderRadius: '8px', border: 'none', background: 'var(--brand-teal)', color: '#fff', fontWeight: 800, fontSize: '0.75rem', cursor: 'pointer' }}
+                  >
+                    ⏹️ إرسال كلامي الآن
+                  </button>
+                )}
+                {liveVoicePhase === 'error' && (
+                  <button
+                    type="button"
+                    onClick={startLiveVoiceCall}
+                    style={{ flex: 1, padding: '0.4rem 0.7rem', borderRadius: '8px', border: 'none', background: 'var(--brand-teal)', color: '#fff', fontWeight: 800, fontSize: '0.75rem', cursor: 'pointer' }}
+                  >
+                    🔄 إعادة المحاولة
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={stopLiveVoiceCall}
+                  style={{ flex: 1, padding: '0.4rem 0.7rem', borderRadius: '8px', border: 'none', background: '#ef4444', color: '#fff', fontWeight: 800, fontSize: '0.75rem', cursor: 'pointer' }}
+                >
+                  🔴 إنهاء المحادثة الصوتية
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Attached File Preview & Instant Analyze Bar */}
+          {(isParsingFile || attachedFile) && (
+            <div
+              data-testid="chat-attached-file-card"
+              style={{
+                padding: '0.65rem 0.9rem',
+                background: 'var(--thead-bg)',
+                borderTop: '1px solid var(--border)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '0.4rem'
+              }}
+            >
+              {isParsingFile ? (
+                <div style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--brand-teal)' }}>
+                  ⏳ جاري قراءة وتحليل هيكل الملف محلياً...
+                </div>
+              ) : (
+                <>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', minWidth: 0 }}>
+                      <FileText size={16} color="var(--brand-teal)" style={{ flexShrink: 0 }} />
+                      <span style={{ fontSize: '0.8rem', fontWeight: 800, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {attachedFile.name}
+                      </span>
+                      <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)', flexShrink: 0 }}>({attachedFile.sizeKB} KB)</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setAttachedFile(null)}
+                      style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: '2px' }}
+                      title="إزالة الملف"
+                    >
+                      <X size={15} />
+                    </button>
+                  </div>
+                  <div style={{ fontSize: '0.72rem', color: attachedFile.warning ? '#d97706' : 'var(--text-muted)', lineHeight: 1.45 }}>
+                    {attachedFile.warning || attachedFile.summary}
+                  </div>
+                  <button
+                    type="button"
+                    data-testid="analyze-attached-file-btn"
+                    disabled={isTyping}
+                    onClick={() => handleSendChatMessage('', { fileOverride: attachedFile })}
+                    style={{
+                      width: '100%', padding: '0.42rem 0.75rem', borderRadius: '8px', border: 'none',
+                      background: 'linear-gradient(135deg, var(--brand-teal), var(--brand-green))',
+                      color: '#fff', fontWeight: 800, fontSize: '0.78rem', cursor: 'pointer'
+                    }}
+                  >
+                    🔍 حلّل الملف الآن
+                  </button>
+                </>
+              )}
+            </div>
+          )}
+
           {/* Quick Actions - Authentic Saudi dialect chips */}
-          <div style={{padding:'0.5rem 1rem', display:'flex', gap:'0.5rem', overflowX:'auto', background:'var(--card-bg)', borderTop:'1px solid var(--border)'}}>
+          <div style={{padding:'0.45rem 0.9rem', display:'flex', gap:'0.45rem', overflowX:'auto', background:'var(--card-bg)', borderTop:'1px solid var(--border)'}}>
              {[
                {label: 'كم الأصول الثابتة وقيمتها؟', icon: <Calculator size={12}/>},
-               {label: 'مين أكثر موظف عنده عهد؟', icon: <Users size={12}/>},
+               {label: 'مين أكثر موظف عنده عُهَد؟', icon: <Users size={12}/>},
+               {label: 'وش الأصول الهالكة اللي تحتاج بيع؟', icon: <Sparkles size={12}/>},
                {label: 'وش وضع المستودع والنواقص؟', icon: <Warehouse size={12}/>},
-               {label: 'افتح لي سجل الأصول', icon: <Box size={12}/>},
                {label: 'هل القيود متوازنة؟', icon: <CheckCircle size={12}/>},
              ].map((chip, idx) => (
                <button
                  key={idx}
                  type="button"
                  onClick={() => handleSendChatMessage(chip.label)}
-                 style={{whiteSpace:'nowrap', padding:'0.4rem 0.8rem', borderRadius:'20px', border:'1px solid var(--border)', background:'var(--card-bg)', fontSize:'0.75rem', fontWeight:600, color:'var(--text-secondary)', cursor:'pointer', display:'flex', alignItems:'center', gap:'0.4rem', transition:'all 0.2s'}}
+                 style={{whiteSpace:'nowrap', padding:'0.36rem 0.75rem', borderRadius:'20px', border:'1px solid var(--border)', background:'var(--card-bg)', fontSize:'0.73rem', fontWeight:600, color:'var(--text-secondary)', cursor:'pointer', display:'flex', alignItems:'center', gap:'0.35rem', transition:'all 0.2s'}}
                  onMouseEnter={e => {e.currentTarget.style.borderColor = 'var(--brand-teal)'; e.currentTarget.style.color = 'var(--brand-teal)';}}
                  onMouseLeave={e => {e.currentTarget.style.borderColor = 'var(--border)'; e.currentTarget.style.color = 'var(--text-secondary)';}}
                >
@@ -6194,28 +6692,58 @@ const renderDepreciation = () => {
           </div>
 
           {/* Input Area */}
-          <form style={{display:'flex', padding:'1.25rem', background:'var(--card-bg)', borderTop:'1px solid var(--border)', gap:'0.75rem'}} onSubmit={(e) => {
+          <form style={{display:'flex', padding:'0.95rem 1rem', background:'var(--card-bg)', borderTop:'1px solid var(--border)', gap:'0.55rem', alignItems:'center'}} onSubmit={(e) => {
             e.preventDefault();
             handleSendChatMessage();
           }}>
-            <input type="file" id="ai-file-upload" style={{display:'none'}} accept=".txt,.csv,.json,.md" onChange={(e) => {
-              const file = e.target.files[0];
-              if(!file) return;
-              const reader = new FileReader();
-              reader.onload = (ev) => {
-                window.aiFileContext = ev.target.result;
-                showToast("✅ تم إرفاق الملف: " + file.name + " للتحليل");
-              };
-              reader.readAsText(file);
-            }} />
-            <label htmlFor="ai-file-upload" style={{background: 'var(--thead-bg)', color: 'var(--text-muted)', border:'none', borderRadius:'12px', width:'45px', height:'45px', display:'flex', alignItems:'center', justifyContent:'center', cursor:'pointer', transition:'all 0.2s'}}>
-              <Upload size={20} />
+            <input
+              ref={chatFileInputRef}
+              type="file"
+              id="ai-file-upload"
+              style={{display:'none'}}
+              accept=".xlsx,.xls,.csv,.tsv,.json,.txt,.md,.docx,.pdf"
+              onChange={handleChatFileSelect}
+            />
+            <label
+              htmlFor="ai-file-upload"
+              title="رفع ملف لتحليله (Excel / CSV / Word / PDF / JSON / TXT)"
+              style={{
+                background: attachedFile ? 'rgba(13, 148, 136, 0.16)' : 'var(--thead-bg)',
+                color: attachedFile ? 'var(--brand-teal)' : 'var(--text-muted)',
+                border: attachedFile ? '1px solid var(--brand-teal)' : 'none',
+                borderRadius:'12px', width:'42px', height:'42px', flexShrink:0,
+                display:'flex', alignItems:'center', justifyContent:'center', cursor:'pointer', transition:'all 0.2s'
+              }}
+            >
+              <Upload size={19} />
             </label>
-            <button type="button" onClick={startListening} style={{background: isListening ? '#ef4444' : 'var(--thead-bg)', color: isListening ? 'white' : 'var(--text-muted)', border:'none', borderRadius:'12px', width:'45px', height:'45px', display:'flex', alignItems:'center', justifyContent:'center', cursor:'pointer', transition:'all 0.2s'}}>
-              {isListening ? <MicOff size={20} /> : <Mic size={20} />}
+            <button
+              type="button"
+              onClick={startListening}
+              title={isListening ? 'إيقاف التسجيل' : 'إملاء صوتي سريع'}
+              style={{
+                background: isListening ? '#ef4444' : 'var(--thead-bg)',
+                color: isListening ? 'white' : 'var(--text-muted)',
+                border:'none', borderRadius:'12px', width:'42px', height:'42px', flexShrink:0,
+                display:'flex', alignItems:'center', justifyContent:'center', cursor:'pointer', transition:'all 0.2s'
+              }}
+            >
+              {isListening ? <MicOff size={19} /> : <Mic size={19} />}
             </button>
-            <input type="text" placeholder="اسأل المساعد أو ارفع ملفاً ليقوم بتحليله..." value={chatInput} onChange={e => setChatInput(e.target.value)} style={{flex:1, padding:'0 1rem', borderRadius:'12px', border:'1px solid var(--border)', background:'var(--bg)', color:'var(--text)', outline:'none', fontSize:'0.9rem'}} />
-            <button type="submit" style={{background:'linear-gradient(135deg, var(--brand-teal), var(--brand-green))', color:'white', border:'none', borderRadius:'12px', width:'45px', height:'45px', display:'flex', alignItems:'center', justifyContent:'center', cursor:'pointer', boxShadow:'var(--shadow-accent)'}}><Send size={20} /></button>
+            <input
+              type="text"
+              placeholder={attachedFile ? 'اكتب سؤالك عن الملف أو اضغط إرسال للتحليل...' : 'اسأل المساعد أو ارفع ملفاً لتحليله...'}
+              value={chatInput}
+              onChange={e => setChatInput(e.target.value)}
+              style={{flex:1, minWidth:0, height:'42px', padding:'0 0.85rem', borderRadius:'12px', border:'1px solid var(--border)', background:'var(--bg)', color:'var(--text)', outline:'none', fontSize:'0.86rem'}}
+            />
+            <button
+              type="submit"
+              title="إرسال"
+              style={{background:'linear-gradient(135deg, var(--brand-teal), var(--brand-green))', color:'white', border:'none', borderRadius:'12px', width:'42px', height:'42px', flexShrink:0, display:'flex', alignItems:'center', justifyContent:'center', cursor:'pointer', boxShadow:'var(--shadow-accent)'}}
+            >
+              <Send size={18} />
+            </button>
           </form>
         </div>
       )}

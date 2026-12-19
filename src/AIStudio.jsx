@@ -289,7 +289,7 @@ export default function AIStudio({
     // 5. Update Chat Messages with authentic Saudi greeting
     const dialectObj = DIALECTS[updated.dialect] || DIALECTS.white;
     const greetingWord = saudiGreeting(updated);
-    const welcomeMsg = `🇸🇦 ${greetingWord}! تم تفعيل ونشر «${updated.name || 'تراؤف AI'}» بنجاح بلهجة (${dialectObj.label}). كيف أقدر أخدمك اليوم في الأصول، العهد، المستودع، أو القيود المحاسبية؟ 😊`;
+    const welcomeMsg = `${greetingWord}! تم تفعيل ونشر «${updated.name || 'تراؤف AI'}» بنجاح بلهجة (${dialectObj.label}). كيف أقدر أخدمك اليوم في الأصول، العُهَد، المستودع، أو القيود المحاسبية؟ 😊`;
 
     if (setChatMessages) {
       setChatMessages([
