@@ -163,12 +163,12 @@ export const STUDIO_QA_ANSWERS = {
   },
   custody: {
     id: 'custody',
-    label: 'أكثر موظف عنده عهد',
+    label: 'أكثر موظف عنده عُهَد',
     male: 'audio/voices/answer_custody_male.mp3',
     female: 'audio/voices/answer_custody_female.mp3',
     salman: 'audio/voices/answer_custody_salman.mp3',
     questions: ['اكثر موظف عنده عهد', 'مين اكثر موظف عنده عهد', 'اكثر موظف عهدة', 'من اكثر موظف عهدا', 'صاحب اكثر عهدة'],
-    answerPhrases: ['نواف عبيد ذياب الحربي ب 107 عهدة', 'اكثر موظف عنده عهدة هو نواف عبيد', '107 عهدة مسجلة وموثقة']
+    answerPhrases: ['نَوْف عبيد ذياب الحربي بـ 107 عُهْدَة', 'اكثر موظف عنده عُهْدَة هو نَوْف عبيد', '107 عُهْدَة مسجلة وموثقة']
   },
   journals: {
     id: 'journals',

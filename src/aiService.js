@@ -1,6 +1,6 @@
 import {
   loadAIConfig, buildFullSystemPrompt, runLocalTool, TOOL_DEFS, NAV_PAGES,
-  logAIEvent, chunkForTTS, DIALECTS, VOICES, norm
+  logAIEvent, chunkForTTS, DIALECTS, VOICES, norm, addArabicTashkeel
 } from './aiConfig.js';
 import {
   STUDIO_PERSONAS, STUDIO_DIALECTS, findMatchingQA, playPersonaStudio, playDialectStudio, playQAStudio,
@@ -315,7 +315,7 @@ ${enabled.map(t => `- ${t.name} ${t.params}: ${t.desc}`).join('\n')}${nav}`;
         const r = await this._complete(system, convo, cfg, tools, signal);
         usedModel = r.model;
         if (!r.calls.length || round === 3) {
-          const final = r.content || 'تم، أبشر.';
+          const final = addArabicTashkeel(r.content || 'تم، أبشر.', { mode: 'display' });
           const ms = Date.now() - t0;
           logAIEvent({ type: 'chat', ok: true, ms, model: usedModel, tools: toolsUsed, q: lastQ });
           this._webhook(history, final, usedModel, ms);
@@ -483,10 +483,10 @@ ${enabled.map(t => `- ${t.name} ${t.params}: ${t.desc}`).join('\n')}${nav}`;
 
 
   /**
-   * ينطق النص بصوت بشري طبيعي متعدد الطبقات مع دعم القراءة الحرفية للوائح والنصوص (exactText)
+   * ينطق النص بصوت بشري طبيعي متعدد الطبقات مع الالتزام الصارم بالنص المكتوب (exactText = true افتراضياً)
    * يدعم اختيار المحرك يدوياً أو تلقائياً: OpenAI TTS / Groq Orpheus Saudi / Microsoft Edge Natural / Piper WASM (GitHub مجاني)
    */
-  speak(text, { voiceId, dialect, rate, question, engine: explicitEngine, exactText = false, onProgress } = {}) {
+  speak(text, { voiceId, dialect, rate, question, engine: explicitEngine, exactText = true, useStudioSample = false, onProgress } = {}) {
     const clean = cleanTextForSpeech(text);
     if (!clean) return { engine: null, done: Promise.resolve() };
 
@@ -526,7 +526,7 @@ ${enabled.map(t => `- ${t.name} ${t.params}: ${t.desc}`).join('\n')}${nav}`;
 
     const tryGroq = async () => {
       notifyEngine('groq-orpheus-saudi');
-      const chunks = exactText ? chunkForTTS(clean, 190).slice(0, 3) : [clean];
+      const chunks = exactText ? chunkForTTS(clean, 190).slice(0, 4) : [clean];
       for (const ch of chunks) {
         if (token !== speaker.token) return true;
         const audioUrl = await this._groqTTS(ch, effectiveVoiceId);
@@ -558,8 +558,8 @@ ${enabled.map(t => `- ${t.name} ${t.params}: ${t.desc}`).join('\n')}${nav}`;
     result.done = (async () => {
       const normClean = norm(clean);
 
-      // 0. مطابقة العينات المسجلة فقط عندما لا تكون القراءة حرفية (exactText = false)
-      if (!exactText && preferredEngine === 'auto') {
+      // 0. تشغيل العينات المسجلة فقط عند الطلب الصريح (useStudioSample === true) لمنع تبديل النص الفعلي
+      if (useStudioSample && !exactText && preferredEngine === 'auto') {
         const matchedQAKey = findMatchingQA(normClean, question);
         if (matchedQAKey) {
           if (token !== speaker.token) return;
@@ -648,8 +648,8 @@ ${enabled.map(t => `- ${t.name} ${t.params}: ${t.desc}`).join('\n')}${nav}`;
         }
       }
 
-      // البديل النهائي (فقط عند عدم طلب قراءة نص حرفي)
-      if (!exactText && token === speaker.token) {
+      // البديل النهائي (فقط عند طلب عينة الاستوديو صراحةً)
+      if (useStudioSample && !exactText && token === speaker.token) {
         try {
           notifyEngine('human-studio-hd');
           await playPersonaStudio(effectiveVoiceId, { rate: effectiveRate });
@@ -745,15 +745,8 @@ export function cleanTextForSpeech(text) {
   // 7. إزالة الفواصل الإنجليزية داخل الأرقام مثل 3,961 أو 1,500,000 لتنطق أرقاماً متصلة
   s = s.replace(/(\d+),(\d+)/g, '$1$2');
 
-  // 8. ضبط النطق الصوتي للكلمات الحوارية والسعودية الشائعة
-  s = s.replace(/تراؤف/g, 'تَـرَاؤُف');
-  s = s.replace(/يا هلا ومسهلا/g, 'يا هَلا ومَسْهَلا');
-  s = s.replace(/\bوش\b/g, 'وِشْ');
-  s = s.replace(/\bأبشر\b/g, 'أَبْشِـرْ');
-  s = s.replace(/\bالحين\b/g, 'الحِينْ');
-  s = s.replace(/\bدحين\b/g, 'دَحِينْ');
-  s = s.replace(/\bإيه\b/g, 'إِيهْ');
-  s = s.replace(/\bسم\b/g, 'سَمْ');
+  // 8. ضبط التشكيل والنطق الصوتي للكلمات المحاسبية والعُهَد والمفردات السعودية بحدود Unicode سليمة
+  s = addArabicTashkeel(s, { mode: 'speech' });
 
   // 9. إزالة الإيموجيات والرموز الخاصة
   s = s.replace(/[\u{1F600}-\u{1F64F}\u{1F300}-\u{1F5FF}\u{1F680}-\u{1F6FF}\u{1F700}-\u{1F77F}\u{1F780}-\u{1F7FF}\u{1F800}-\u{1F8FF}\u{1F900}-\u{1F9FF}\u{1FA00}-\u{1FA6F}\u{1FA70}-\u{1FAFF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/gu, '');

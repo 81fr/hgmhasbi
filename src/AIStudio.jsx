@@ -10,9 +10,9 @@ import {
   loadAIConfig, saveAIConfig, resetAIConfig, DIALECTS, CHAT_MODELS,
   VOICES, LENGTHS, TOOL_DEFS, NAV_PAGES, getUsageStats, clearUsageLog,
   dialectScore, DEFAULT_CONFIG, buildFullSystemPrompt, saudiGreeting,
-  ASSISTANT_PRESETS, buildPresetConfig
+  ASSISTANT_PRESETS, buildPresetConfig, addArabicTashkeel
 } from './aiConfig.js';
-import { AIService, GROQ_MODELS, detectBrowserAudioEngine } from './aiService.js';
+import { AIService, GROQ_MODELS, detectBrowserAudioEngine, cleanTextForSpeech } from './aiService.js';
 import {
   playPersonaStudio, playDialectStudio, OPEN_SOURCE_TTS_CATALOG,
   stopAllSpeech, PIPER_ARABIC_VOICE_ID
@@ -26,8 +26,8 @@ const BUILTIN_REGULATIONS = [
     text: 'تُحسب تكلفة الأصول الثابتة بالقيمة التاريخية وتُهلك بطريقة القسط الثابت باستثناء الأراضي التي لا تُهلك. صافي القيمة الدفترية يساوي التكلفة التاريخية مطروحاً منها مجمع الإهلاك.'
   },
   {
-    title: 'دليل تسليم واسترداد العهد الميدانية وشهادات إخلاء الطرف',
-    text: 'تُسند جميع العهد الميدانية رسمياً للموظفين مع طباعة سند تسليم واستلام معتمد، ولا يُصدر إخلاء طرف للموظف إلا بعد مطابقة وتسليم كافة العهد المسجلة في ذمته.'
+    title: 'دليل تسليم واسترداد العُهَد الميدانية وشهادات إخلاء الطرف',
+    text: 'تُسند جميع العُهَد الميدانية رسمياً للموظفين مع طباعة سند تسليم واستلام معتمد، ولا يُصدر إخلاء طرف للموظف إلا بعد مطابقة وتسليم كافة العُهَد المسجلة في ذِمَّتِه.'
   },
   {
     title: 'دليل إدارة المخزون والمستودع وحدود الطلب الدنيا (RADAR)',
@@ -60,7 +60,7 @@ export default function AIStudio({
     try { return localStorage.getItem('traouf_auto_tune_voice') !== 'false'; } catch { return true; }
   });
   const [speakingKey, setSpeakingKey] = useState('');
-  const [ttsInput, setTtsInput] = useState('أهلاً بكم في جمعية تراؤف لرعاية الأيتام. جميع الأصول والعهد واللوائح التنظيمية محدثة وجاهزة للمراجعة.');
+  const [ttsInput, setTtsInput] = useState('أكثر موظف عنده عُهَد هو نَوْف عبيد ذياب الحربي بـ 107 عُهْدَة. جميع الأصول والعُهَد واللوائح التنظيمية في جمعية تراؤف محدثة وجاهزة للمراجعة.');
   const [ttsProgress, setTtsProgress] = useState(null);
   const [ttsDownloading, setTtsDownloading] = useState(false);
   const [newDocTitle, setNewDocTitle] = useState('');
@@ -69,7 +69,7 @@ export default function AIStudio({
   const [previewInput, setPreviewInput] = useState('');
   const [previewHistory, setPreviewHistory] = useState(() => {
     const initialCfg = loadAIConfig();
-    const greet = initialCfg.appearance?.greeting || 'يا هلا ومسهلا! أنا مستشارك الذكي بجمعية تراؤف. آمرني، وش تبي تعرف عن الأصول والعهد والمستودع اليوم؟';
+    const greet = initialCfg.appearance?.greeting || 'يا هلا ومسهلا! أنا مستشارك الذكي بجمعية تراؤف. آمرني، وش تبي تعرف عن الأصول والعُهَد والمستودع اليوم؟';
     return [{ role: 'assistant', content: greet }];
   });
   const [isPreviewTyping, setIsPreviewTyping] = useState(false);
@@ -339,7 +339,7 @@ export default function AIStudio({
       console.warn('Persona playback fallback:', e);
       const persona = VOICES.find(vo => vo.id === effectiveVoiceId);
       const ai = new AIService(null, config.provider || 'groq', { config });
-      ai.speak(persona?.sample || 'أهلاً بكم في جمعية تراؤف.', { voiceId: effectiveVoiceId });
+      ai.speak(persona?.sample || 'أهلاً بكم في جمعية تراؤف.', { voiceId: effectiveVoiceId, exactText: true });
     } finally {
       setAudioTesting(false);
     }
@@ -358,7 +358,7 @@ export default function AIStudio({
       console.warn('Dialect playback fallback:', e);
       const sample = DIALECTS[effectiveDialect]?.samples?.[0] || 'أبشر، الحين أطلع لك الأرقام بدقة.';
       const ai = new AIService(null, config.provider || 'groq', { config });
-      ai.speak(sample, { dialect: effectiveDialect });
+      ai.speak(sample, { dialect: effectiveDialect, exactText: true });
     } finally {
       setAudioTesting(false);
     }
@@ -1523,6 +1523,26 @@ export default function AIStudio({
                   style={{ width: '100%', padding: '0.75rem', borderRadius: '10px', border: '1px solid var(--border)', background: 'var(--card-bg)', color: 'var(--text)', fontSize: '0.88rem', resize: 'vertical' }}
                 />
 
+                {ttsInput.trim() && (
+                  <div
+                    data-testid="tts-diacritics-preview"
+                    style={{
+                      padding: '0.6rem 0.8rem',
+                      borderRadius: '10px',
+                      background: 'var(--card-bg)',
+                      border: '1px dashed var(--brand-teal)',
+                      fontSize: '0.8rem',
+                      lineHeight: 1.7,
+                      color: 'var(--text)'
+                    }}
+                  >
+                    <div style={{ fontSize: '0.72rem', fontWeight: 800, color: 'var(--brand-teal)', marginBottom: '0.2rem' }}>
+                      النص المُشكَّل المرسل لمحرك النطق:
+                    </div>
+                    <div>{cleanTextForSpeech(ttsInput)}</div>
+                  </div>
+                )}
+
                 {ttsProgress && (
                   <div style={{ fontSize: '0.78rem', color: 'var(--brand-teal)', fontWeight: 700 }}>
                     {ttsProgress.stage === 'downloading'
@@ -1542,6 +1562,18 @@ export default function AIStudio({
                     style={{ padding: '0.55rem 1.25rem', fontSize: '0.85rem', fontWeight: 800 }}
                   >
                     {speakingKey === 'tts_tool' ? <><Pause size={15} /> إيقاف القراءة</> : <><Play size={15} /> قراءة النص الآن</>}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-ghost"
+                    onClick={() => {
+                      sfx.playClick();
+                      setTtsInput(prev => addArabicTashkeel(prev, { mode: 'display' }));
+                      if (showToast) showToast('✨ تم وضع الحركات تلقائياً (عُهْدَة / عُهَد)');
+                    }}
+                    style={{ border: '1px solid var(--accent-blue, #0ea5e9)', color: 'var(--accent-blue, #0ea5e9)', padding: '0.55rem 1rem', fontSize: '0.83rem', fontWeight: 700 }}
+                  >
+                    ✨ وضع الحركات تلقائياً (عُهْدَة / عُهَد)
                   </button>
                   <button
                     type="button"
@@ -2155,7 +2187,7 @@ export default function AIStudio({
               className="btn btn-ghost"
               style={{ padding: '0.2rem 0.5rem', fontSize: '0.75rem' }}
               onClick={() => setPreviewHistory([
-                { role: 'assistant', content: 'يا هلا ومسهلا! أنا مستشارك الذكي بجمعية تراؤف. آمرني، وش تبي تعرف عن الأصول والعهد والمستودع اليوم؟ 😊' }
+                { role: 'assistant', content: 'يا هلا ومسهلا! أنا مستشارك الذكي بجمعية تراؤف. آمرني، وش تبي تعرف عن الأصول والعُهَد والمستودع اليوم؟ 😊' }
               ])}
               title="تفريغ شاشة المعاينة"
             >
@@ -2168,7 +2200,7 @@ export default function AIStudio({
             {[
               ...((config.quickPrompts && config.quickPrompts.length > 0)
                 ? config.quickPrompts
-                : ['كم الأصول الثابتة وقيمتها؟', 'مين أكثر موظف عنده عهد؟', 'وش وضع المستودع والنواقص؟']),
+                : ['كم الأصول الثابتة وقيمتها؟', 'مين أكثر موظف عنده عُهَد؟', 'وش وضع المستودع والنواقص؟']),
               'اشرح لي اللوائح المضافة في قاعدة المعرفة'
             ].map((p, i) => (
               <button
