@@ -5,7 +5,7 @@ import { sfx } from './audioEffects';
 export default function DoubleEntryLedgerFlow({
   totals,
   currencySymbol = 'ر.س',
-  journals = []
+  journals: _journals = []
 }) {
   const [selectedFlow, setSelectedFlow] = useState('acquisition'); // 'acquisition' | 'depreciation' | 'disposal' | 'warehouse'
 
@@ -178,9 +178,10 @@ export default function DoubleEntryLedgerFlow({
               justifyContent: 'space-between',
               alignItems: 'center'
             }}>
-              <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>المبلغ المحيد:</span>
-              <span style={{ fontSize: '1.35rem', fontWeight: 800, color: current.debit.color, fontFamily: 'monospace' }}>
-                +{Number(current.debit.amount || 0).toLocaleString()} {currencySymbol}
+              <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>المبلغ المدين:</span>
+              <span style={{ fontSize: '1.35rem', fontWeight: 800, color: current.debit.color, fontFamily: 'monospace', display: 'inline-flex', alignItems: 'baseline', gap: '0.35rem' }}>
+                <span dir="ltr" style={{ unicodeBidi: 'isolate' }}>+{Number(current.debit.amount || 0).toLocaleString()}</span>
+                <span style={{ whiteSpace: 'nowrap', fontSize: '0.9rem' }}>{currencySymbol}</span>
               </span>
             </div>
           </div>
@@ -265,8 +266,9 @@ export default function DoubleEntryLedgerFlow({
               alignItems: 'center'
             }}>
               <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>المبلغ الدائن:</span>
-              <span style={{ fontSize: '1.35rem', fontWeight: 800, color: current.credit.color, fontFamily: 'monospace' }}>
-                -{Number(current.credit.amount || 0).toLocaleString()} {currencySymbol}
+              <span style={{ fontSize: '1.35rem', fontWeight: 800, color: current.credit.color, fontFamily: 'monospace', display: 'inline-flex', alignItems: 'baseline', gap: '0.35rem' }}>
+                <span dir="ltr" style={{ unicodeBidi: 'isolate' }}>-{Number(current.credit.amount || 0).toLocaleString()}</span>
+                <span style={{ whiteSpace: 'nowrap', fontSize: '0.9rem' }}>{currencySymbol}</span>
               </span>
             </div>
           </div>

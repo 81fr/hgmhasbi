@@ -15,12 +15,26 @@ const CommandPalette = ({
   const [query, setQuery] = useState('');
   const inputRef = useRef(null);
 
+  const handleClose = () => {
+    setQuery('');
+    onClose();
+  };
+
   useEffect(() => {
-    if (isOpen) {
-      setQuery('');
-      setTimeout(() => inputRef.current?.focus(), 50);
-    }
-  }, [isOpen]);
+    if (!isOpen) return;
+    const t = setTimeout(() => inputRef.current?.focus(), 50);
+    const onKey = (e) => {
+      if (e.key === 'Escape') {
+        setQuery('');
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -83,14 +97,14 @@ const CommandPalette = ({
         paddingTop: '10vh',
         direction: 'rtl'
       }}
-      onClick={onClose}
+      onClick={handleClose}
     >
       <div 
         className="card command-palette-modal"
         style={{
           width: '680px',
           maxWidth: '92vw',
-          background: 'var(--card-bg, #ffffff)',
+          background: 'var(--modal-bg, #ffffff)',
           color: 'var(--text, #0f172a)',
           borderRadius: '18px',
           boxShadow: '0 25px 60px -15px rgba(0, 0, 0, 0.35)',
@@ -178,9 +192,9 @@ const CommandPalette = ({
                     }}
                     onMouseEnter={e => e.currentTarget.style.borderColor = 'var(--brand-teal, #0d9488)'}
                     onMouseLeave={e => e.currentTarget.style.borderColor = 'var(--border, #e2e8f0)'}
-                    onClick={() => onSelectView(nav.view)}
+                    onClick={() => { setQuery(''); onSelectView(nav.view); }}
                   >
-                    <div style={{background: '#fff', padding: '6px', borderRadius: '8px', border: '1px solid var(--border)'}}>
+                    <div style={{background: 'var(--card-bg)', padding: '6px', borderRadius: '8px', border: '1px solid var(--border)'}}>
                       {nav.icon}
                     </div>
                     <span style={{fontSize: '0.85rem', fontWeight: 700}}>{nav.title}</span>
@@ -318,7 +332,7 @@ const CommandPalette = ({
                       </div>
                     </div>
                     <div style={{textAlign: 'left'}}>
-                      <span style={{fontSize: '0.85rem', fontWeight: 800, color: '#0f172a'}}>
+                      <span style={{fontSize: '0.85rem', fontWeight: 800, color: 'var(--text)'}}>
                         {Number(j.debit || j.total || 0).toLocaleString()} ر.س
                       </span>
                     </div>

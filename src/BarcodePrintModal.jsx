@@ -7,42 +7,47 @@ const BarcodePrintModal = ({ item, type = 'asset', onClose, employee }) => {
   const [printMode, setPrintMode] = useState(
     type === 'receipt' ? 'receipt' : type === 'clearance' ? 'clearance' : 'thermal'
   );
+  const [docIds] = useState(() => ({
+    receipt: `RC-CUST-${Date.now().toString().slice(-6)}`,
+    clearance: `CLR-${new Date().getFullYear()}-${Date.now().toString().slice(-5)}`,
+    issuedDate: new Date().toLocaleDateString('ar-SA'),
+    issuedIso: new Date().toISOString().split('T')[0]
+  }));
   const barcodeSvgRef = useRef(null);
 
-  if (!item) return null;
-
-  // Extract clean fields
-  const barcodeValue = String(item.id || item.code || item.sku || item.asset_no || 'AST-0001');
-  const itemName = item.name || 'أصل غير مسمى';
-  const itemCategory = item.category || item.category_id || 'عام';
-  const custodianName = employee?.name || employee?.full_name || item.custody || item.employee_id || 'غير محدد';
-  const location = item.location || item.location_id || item.bin || item.bin_location || 'المركز الرئيسي';
-  const serialNo = item.serialNumber || item.serial_number || item.code || '-';
-  const dateStr = item.date || item.purchase_date || new Date().toISOString().split('T')[0];
-  const assetList = (employee?.assets && employee.assets.length > 0) ? employee.assets : [item];
+  // Extract clean fields (safe when item is null so hooks run unconditionally)
+  const barcodeValue = item ? String(item.id || item.code || item.sku || item.asset_no || 'AST-0001') : '';
+  const itemName = item?.name || 'أصل غير مسمى';
+  const itemCategory = item?.category || item?.category_id || 'عام';
+  const custodianName = employee?.name || employee?.full_name || item?.custody || item?.employee_id || 'غير محدد';
+  const location = item?.location || item?.location_id || item?.bin || item?.bin_location || 'المركز الرئيسي';
+  const serialNo = item?.serialNumber || item?.serial_number || item?.code || '-';
+  const dateStr = item?.date || item?.purchase_date || docIds.issuedIso;
+  const assetList = (employee?.assets && employee.assets.length > 0) ? employee.assets : (item ? [item] : []);
   const totalAssetsValue = assetList.reduce((sum, a) => sum + (Number(a.cost) || 0), 0);
   const isCustodyRelated = type === 'custody' || type === 'receipt' || type === 'clearance' || Boolean(employee);
 
   // Render Code 128 barcode into SVG
   useEffect(() => {
-    if (barcodeSvgRef.current && barcodeValue) {
-      try {
-        JsBarcode(barcodeSvgRef.current, barcodeValue, {
-          format: 'CODE128',
-          lineColor: '#000000',
-          width: 2,
-          height: 48,
-          displayValue: true,
-          fontSize: 13,
-          font: 'monospace',
-          textMargin: 3,
-          margin: 6
-        });
-      } catch (e) {
-        console.warn('Barcode generation warning:', e);
-      }
+    if (!item || !barcodeSvgRef.current || !barcodeValue) return;
+    try {
+      JsBarcode(barcodeSvgRef.current, barcodeValue, {
+        format: 'CODE128',
+        lineColor: '#000000',
+        width: 2,
+        height: 48,
+        displayValue: true,
+        fontSize: 13,
+        font: 'monospace',
+        textMargin: 3,
+        margin: 6
+      });
+    } catch (e) {
+      console.warn('Barcode generation warning:', e);
     }
-  }, [barcodeValue, printMode]);
+  }, [item, barcodeValue, printMode]);
+
+  if (!item) return null;
 
   const handlePrint = () => {
     window.print();
@@ -251,7 +256,7 @@ const BarcodePrintModal = ({ item, type = 'asset', onClose, employee }) => {
                   <div style={{fontSize:'0.85rem', color:'#64748b', marginTop:'4px'}}>نظام الأصول الثابتة والرقابة الإدارية والمالية</div>
                 </div>
                 <div style={{textAlign:'left', fontSize:'0.85rem', color:'#334155'}}>
-                  <div><strong>رقم السند:</strong> RC-CUST-{Date.now().toString().slice(-6)}</div>
+                  <div><strong>رقم السند:</strong> {docIds.receipt}</div>
                   <div><strong>التاريخ:</strong> {dateStr}</div>
                 </div>
               </div>
@@ -347,8 +352,8 @@ const BarcodePrintModal = ({ item, type = 'asset', onClose, employee }) => {
                 <div style={{fontSize:'0.85rem', color:'#0d9488', fontWeight:700, marginTop:'4px'}}>PROPERTY & CUSTODY CLEARANCE CERTIFICATE</div>
                 
                 <div style={{display:'flex', justifyContent:'space-between', alignItems:'center', marginTop:'12px', fontSize:'0.8rem', color:'#475569', background:'#f8fafc', padding:'8px 14px', borderRadius:'6px'}}>
-                  <div><strong>رقم الشهادة:</strong> CLR-{new Date().getFullYear()}-{Date.now().toString().slice(-5)}</div>
-                  <div><strong>تاريخ الإصدار:</strong> {new Date().toLocaleDateString('ar-SA')} ({new Date().toISOString().split('T')[0]})</div>
+                  <div><strong>رقم الشهادة:</strong> {docIds.clearance}</div>
+                  <div><strong>تاريخ الإصدار:</strong> {docIds.issuedDate} ({docIds.issuedIso})</div>
                   <div><strong>الحالة:</strong> <span style={{color:'#10b981', fontWeight:800}}>معتمد ومبرأ الذمة 100%</span></div>
                 </div>
               </div>

@@ -6,12 +6,12 @@ import { loadAIConfig } from './aiConfig';
 import { playStudioAudio, stopAllSpeech } from './voiceLibrary';
 
 export default function ExecutiveVoiceBriefing({
-  totals,
-  assetsCount,
-  lowStockCount,
-  pendingVouchersCount,
-  currencySymbol = 'ر.س',
-  activeRate = 100
+  totals: _totals,
+  assetsCount: _assetsCount,
+  lowStockCount: _lowStockCount,
+  pendingVouchersCount: _pendingVouchersCount,
+  currencySymbol: _currencySymbol = 'ر.س',
+  activeRate: _activeRate = 100
 }) {
   const [isPlaying, setIsPlaying] = useState(false);
   const [isPaused, setIsPaused] = useState(false);

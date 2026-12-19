@@ -20,7 +20,6 @@ const FinancialScenarioSimulatorModal = ({
 
   const baseCost = totals.cost || 5000000;
   const baseNbv = totals.nbv || 3500000;
-  const baseDep = totals.dep || 1500000;
 
   // Calculations under the scenario
   const newCapexAmount = baseCost * (1 + capexGrowth / 100);
@@ -28,7 +27,6 @@ const FinancialScenarioSimulatorModal = ({
   const newAnnualDepreciation = (newCapexAmount * 0.12) * (usefulLifeChange !== 0 ? (1 - usefulLifeChange * 0.05) : 1);
   const projectedNbv = Math.round(baseNbv + additionalInvestment - newAnnualDepreciation);
   const projectedRevenueImpact = Math.round(newCapexAmount * (expectedRoi / 100));
-  const opexSavings = Math.round((baseCost * 0.05) * (opexChange / 100));
 
   return (
     <div 
@@ -53,7 +51,7 @@ const FinancialScenarioSimulatorModal = ({
           width: '920px',
           maxWidth: '96vw',
           maxHeight: '92vh',
-          background: 'var(--card-bg, #ffffff)',
+          background: 'var(--modal-bg, #ffffff)',
           color: 'var(--text, #0f172a)',
           borderRadius: '24px',
           boxShadow: '0 25px 60px -15px rgba(0, 0, 0, 0.35)',

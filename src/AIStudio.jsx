@@ -18,10 +18,10 @@ import { sfx } from './audioEffects.js';
 const AVATAR_ICONS = ['🤖', '🧠', '✨', '💬', '⚡', '💼', '🇸🇦', '🎯'];
 
 export default function AIStudio({
-  aiName, setAiName,
-  aiSystemPrompt, setAiSystemPrompt,
-  aiProvider = 'groq', setAiProvider,
-  aiIcon = '🤖', setAiIcon,
+  aiName: _aiName, setAiName,
+  aiSystemPrompt: _aiSystemPrompt, setAiSystemPrompt,
+  aiProvider: _aiProvider = 'groq', setAiProvider,
+  aiIcon: _aiIcon = '🤖', setAiIcon,
   setIsChatOpen,
   setChatMessages,
   assets = [], employees = [], warehouseItems = [], journals = [], transfers = [],

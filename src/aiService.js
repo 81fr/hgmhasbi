@@ -1,10 +1,10 @@
 import {
   loadAIConfig, buildFullSystemPrompt, runLocalTool, TOOL_DEFS, NAV_PAGES,
-  logAIEvent, chunkForTTS, DIALECTS, VOICES, norm
+  logAIEvent, DIALECTS, VOICES, norm
 } from './aiConfig.js';
 import {
   STUDIO_PERSONAS, STUDIO_DIALECTS, STUDIO_QA_ANSWERS, findMatchingQA, playPersonaStudio, playDialectStudio, playQAStudio,
-  speakEasySpeech, stopAllSpeech, getStudioAudioUrl
+  stopAllSpeech
 } from './voiceLibrary.js';
 
 /* ------------------------------------------------------------------ *
@@ -658,7 +658,7 @@ export function cleanTextForSpeech(text) {
   s = s.replace(/<tool_call>[\s\S]*?<\/tool_call>/g, ' ');
 
   // 2. إزالة روابط الماركداون والوسوم
-  s = s.replace(/\[([^\]]+)\]\([^\)]+\)/g, '$1');
+  s = s.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
   s = s.replace(/https?:\/\/\S+/g, 'الرابط المرفق');
 
   // 3. تنظيف الجداول وعلامات الماركداون
@@ -846,7 +846,7 @@ export const speaker = {
     });
   },
 
-  pickBestVoice(voices = [], voiceId = 'fahad') {
+  pickBestVoice(_voices = [], _voiceId = 'fahad') {
     // حظر تام لأي محرك صوتي داخلي للمتصفح لمنع ظهور صوت الرجل الآلي قطعياً
     return null;
   },

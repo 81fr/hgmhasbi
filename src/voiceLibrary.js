@@ -273,7 +273,7 @@ export function getAvailableVoices() {
 }
 
 /** اختيار أفضل صوت عربي طبيعي في المتصفح — تم حظره نهائياً للقضاء التام والنهائي على صوت الرجل الآلي والمحافظة على الأصوات البشرية المسجلة فقط */
-export function pickBestBrowserVoice(voiceId = 'fahad') {
+export function pickBestBrowserVoice(_voiceId = 'fahad') {
   // منع قاطع لأي محرك صوتي داخلي للمتصفح لتفادي أي نبرة ميكانيكية أو صوت رجل آلي
   return null;
 }

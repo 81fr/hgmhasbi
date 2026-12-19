@@ -1,16 +1,21 @@
-import React, { useRef } from 'react';
+import React, { useState } from 'react';
 import { Printer, X, CheckCircle, FileText, Package, User, Calendar, ShieldCheck, MapPin } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 
 const MaterialIssuePrintModal = ({ request, onClose }) => {
+  const [fallbackMeta] = useState(() => ({
+    voucherNo: `MIV-${Date.now().toString().slice(-6)}`,
+    todayStr: new Date().toLocaleDateString('ar-SA')
+  }));
+
   if (!request) return null;
 
   const handlePrint = () => {
     window.print();
   };
 
-  const voucherNo = request.id || `MIV-${Date.now().toString().slice(-6)}`;
-  const issueDate = request.approvedAt ? new Date(request.approvedAt).toLocaleDateString('ar-SA') : new Date().toLocaleDateString('ar-SA');
+  const voucherNo = request.id || fallbackMeta.voucherNo;
+  const issueDate = request.approvedAt ? new Date(request.approvedAt).toLocaleDateString('ar-SA') : fallbackMeta.todayStr;
   const requestDate = request.requestedAt ? new Date(request.requestedAt).toLocaleDateString('ar-SA') : issueDate;
 
   return (

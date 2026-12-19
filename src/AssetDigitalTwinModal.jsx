@@ -22,7 +22,7 @@ const AssetDigitalTwinModal = ({
   asset,
   onClose,
   onPrintBarcode,
-  onTransfer,
+  onTransfer: _onTransfer,
   onDisposal,
   currencySymbol = 'ر.س',
   currencyRate = 1

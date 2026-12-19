@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Camera, RefreshCw, X, Zap, CheckCircle, Search, AlertCircle, Volume2, ShieldCheck, Box, Warehouse } from 'lucide-react';
 import { sfx } from './audioEffects';
 
@@ -17,13 +17,21 @@ export default function LiveBarcodeScannerModal({
   const [torchOn, setTorchOn] = useState(false);
   const [manualCode, setManualCode] = useState('');
   const [scannedResult, setScannedResult] = useState(null);
-  const [isScanningAnim, setIsScanningAnim] = useState(true);
+  const [isScanningAnim] = useState(true);
 
   const videoRef = useRef(null);
   const streamRef = useRef(null);
 
+  const stopCamera = useCallback(() => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach(t => t.stop());
+      streamRef.current = null;
+    }
+    setCameraActive(false);
+  }, []);
+
   // Start Camera
-  const startCamera = async () => {
+  const startCamera = useCallback(async () => {
     setCameraError(null);
     try {
       if (streamRef.current) {
@@ -55,15 +63,14 @@ export default function LiveBarcodeScannerModal({
       setCameraError('لم نتمكن من الوصول لكاميرا الجهاز أو تم رفض الإذن. يمكنك إدخال الرمز يدوياً أو اختيار أحد الأصول التجريبية.');
       setCameraActive(false);
     }
-  };
+  }, [facingMode]);
 
-  const stopCamera = () => {
-    if (streamRef.current) {
-      streamRef.current.getTracks().forEach(t => t.stop());
-      streamRef.current = null;
-    }
-    setCameraActive(false);
-  };
+  const handleClose = useCallback(() => {
+    stopCamera();
+    setScannedResult(null);
+    setManualCode('');
+    onClose();
+  }, [stopCamera, onClose]);
 
   const toggleTorch = async () => {
     if (!streamRef.current || !hasTorch) return;
@@ -84,15 +91,48 @@ export default function LiveBarcodeScannerModal({
   };
 
   useEffect(() => {
-    if (isOpen) {
-      startCamera();
-    } else {
-      stopCamera();
-      setScannedResult(null);
-      setManualCode('');
-    }
+    if (!isOpen) return undefined;
+    let cancelled = false;
+    const initCamera = async () => {
+      try {
+        if (streamRef.current) {
+          streamRef.current.getTracks().forEach(t => t.stop());
+        }
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: { ideal: facingMode },
+            width: { ideal: 1280 },
+            height: { ideal: 720 }
+          }
+        });
+        if (cancelled) {
+          stream.getTracks().forEach(t => t.stop());
+          return;
+        }
+        streamRef.current = stream;
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+          videoRef.current.play();
+        }
+        setCameraError(null);
+        setCameraActive(true);
+        const track = stream.getVideoTracks()[0];
+        const capabilities = track.getCapabilities ? track.getCapabilities() : {};
+        if (capabilities.torch) setHasTorch(true);
+      } catch (err) {
+        if (cancelled) return;
+        console.warn('Camera access error:', err);
+        setCameraError('لم نتمكن من الوصول لكاميرا الجهاز أو تم رفض الإذن. يمكنك إدخال الرمز يدوياً أو اختيار أحد الأصول التجريبية.');
+        setCameraActive(false);
+      }
+    };
+    initCamera();
     return () => {
-      stopCamera();
+      cancelled = true;
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach(t => t.stop());
+        streamRef.current = null;
+      }
     };
   }, [isOpen, facingMode]);
 
@@ -169,7 +209,7 @@ export default function LiveBarcodeScannerModal({
       <div style={{
         width: '740px',
         maxWidth: '96vw',
-        background: 'var(--card-bg, #0f172a)',
+        background: 'var(--modal-bg, #0f172a)',
         borderRadius: '24px',
         border: '1px solid rgba(0, 165, 155, 0.35)',
         boxShadow: '0 25px 60px -15px rgba(0, 0, 0, 0.7), 0 0 35px rgba(0, 165, 155, 0.2)',
@@ -212,7 +252,7 @@ export default function LiveBarcodeScannerModal({
           </div>
 
           <button
-            onClick={onClose}
+            onClick={handleClose}
             style={{
               background: 'rgba(255, 255, 255, 0.08)',
               border: 'none',
@@ -436,7 +476,7 @@ export default function LiveBarcodeScannerModal({
                   } else if (scannedResult.type === 'warehouse' && onSelectWarehouse) {
                     onSelectWarehouse(scannedResult.item);
                   }
-                  onClose();
+                  handleClose();
                 }}
                 style={{ padding: '0.65rem 1.4rem', fontWeight: 800 }}
               >

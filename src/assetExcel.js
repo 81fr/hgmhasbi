@@ -484,7 +484,7 @@ export const downloadCustodyTemplate = async () => {
 const normalizeHeader = (h) => {
   if (!h) return '';
   return String(h)
-    .replace(/[\*\(].*?[\)\*]/g, '') // remove (*), (ر.س), etc.
+    .replace(/[*(].*?[)*]/g, '') // remove (*), (ر.س), etc.
     .replace(/[^a-zA-Z0-9\u0621-\u064A]/g, '') // strip special chars
     .trim()
     .toLowerCase();

@@ -6,13 +6,12 @@ export default function CustodyOrgTreeModal({
   isOpen,
   onClose,
   assets = [],
-  employees = [],
+  employees: _employees = [],
   onSelectAsset,
   onPrintClearance
 }) {
   const [search, setSearch] = useState('');
   const [expandedDepts, setExpandedDepts] = useState({ 'الكل': true });
-  const [selectedDeptFilter, setSelectedDeptFilter] = useState('all');
 
   // Group assets by Custody (Employee) and Department
   const orgTree = useMemo(() => {

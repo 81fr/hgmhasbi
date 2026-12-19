@@ -1,20 +1,18 @@
-import { AIService, speaker } from './aiService.js';
+import { AIService } from './aiService.js';
+import { NAV_PAGES } from './aiConfig.js';
 import { AnalyticsService } from './analyticsService.js';
-import ErrorBoundary from './ErrorBoundary';
-import AIStudio from './AIStudio';
-import React, { useState, useMemo, useEffect, useRef } from 'react';
+import React, { useState, useMemo, useEffect, useRef, lazy, Suspense } from 'react';
 import { 
   LayoutGrid, Box, FileText, Shuffle, PieChart, ClipboardList, Settings, BarChart3, Database,
   TrendingUp, Activity, ShieldCheck, Calendar, AlertTriangle, CheckCircle, Filter, FilePlus,
   Edit, Trash2, Download, QrCode, Target, Shield, Laptop, Search, Bell, ChevronDown,
   MoreHorizontal, Bot, Brain, BrainCircuit, Sparkles, MessageSquare, Send, X, Zap, Mic, MicOff,
   Volume2, VolumeX, Plus, UserCircle, Warehouse, Package, PackageCheck, PackagePlus,
-  RotateCcw, ScanLine, MapPin, ArrowRightLeft, TrendingDown, Eye, Boxes, Upload, Wrench, RefreshCw, Users, Calculator, History, Clock, Printer, Network
+  RotateCcw, ScanLine, MapPin, ArrowRightLeft, TrendingDown, Eye, Boxes, Upload, Wrench, RefreshCw, Users, Calculator, History, Clock, Printer, Network, Menu
 } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { 
   downloadTemplate, 
-  downloadAssetTemplate, 
   exportAssets, 
   parseAssetsFile, 
   downloadWarehouseTemplate, 
@@ -24,16 +22,17 @@ import {
   exportCustody, 
   parseCustodyFile 
 } from './assetExcel';
-import BarcodePrintModal from './BarcodePrintModal';
-import MaterialIssuePrintModal from './MaterialIssuePrintModal';
 import CommandPalette from './CommandPalette';
-import AssetDigitalTwinModal from './AssetDigitalTwinModal';
-import WarehouseRackMap from './WarehouseRackMap';
-import FinancialScenarioSimulatorModal from './FinancialScenarioSimulatorModal';
-import LiveBarcodeScannerModal from './LiveBarcodeScannerModal';
 import ExecutiveVoiceBriefing from './ExecutiveVoiceBriefing';
 import DoubleEntryLedgerFlow from './DoubleEntryLedgerFlow';
-import CustodyOrgTreeModal from './CustodyOrgTreeModal';
+const AIStudio = lazy(() => import('./AIStudio'));
+const BarcodePrintModal = lazy(() => import('./BarcodePrintModal'));
+const MaterialIssuePrintModal = lazy(() => import('./MaterialIssuePrintModal'));
+const AssetDigitalTwinModal = lazy(() => import('./AssetDigitalTwinModal'));
+const WarehouseRackMap = lazy(() => import('./WarehouseRackMap'));
+const FinancialScenarioSimulatorModal = lazy(() => import('./FinancialScenarioSimulatorModal'));
+const LiveBarcodeScannerModal = lazy(() => import('./LiveBarcodeScannerModal'));
+const CustodyOrgTreeModal = lazy(() => import('./CustodyOrgTreeModal'));
 import { sfx } from './audioEffects';
 import realAssetsData from './data/realAssets.json';
 import realCustodyData from './data/realCustody.json';
@@ -121,7 +120,7 @@ const Login = ({ onLogin }) => {
     setMessage(null);
 
     if (isSignUp) {
-      const { data, error } = await supabase.auth.signUp({ email, password });
+      const { error } = await supabase.auth.signUp({ email, password });
       if (error) {
         setError('فشل إنشاء الحساب: ' + error.message);
       } else {
@@ -201,7 +200,7 @@ const Login = ({ onLogin }) => {
             border:'1px solid rgba(45, 212, 191, 0.3)',
             marginBottom:'0.5rem'
           }}>
-            ⚡ MANAFEZ ENTERPRISE V5.0 VIP
+            ⚡ منظومة تراؤف لإدارة الأصول V5.0
           </div>
           <h2 style={{color:'#ffffff', fontSize:'1.7rem', fontWeight:800, margin:0}}>
             بوابة إدارة الأصول والمستودعات
@@ -242,7 +241,7 @@ const Login = ({ onLogin }) => {
             onMouseEnter={e => e.currentTarget.style.transform = 'scale(1.02)'}
             onMouseLeave={e => e.currentTarget.style.transform = 'scale(1)'}
           >
-            <Sparkles size={22} /> 🚀 دخول فوري كمدير تنفيذي (VIP Demo)
+            <Sparkles size={22} /> 🚀 دخول فوري كمدير تنفيذي <span dir="ltr" style={{unicodeBidi:'isolate'}}>(VIP Demo)</span>
           </button>
           <div style={{fontSize:'0.76rem', color:'#94a3b8', marginTop:'0.6rem'}}>
             الدخول المباشر بنقرة واحدة بكامل الصلاحيات والأصول التجريبية والذكاء الاصطناعي
@@ -638,6 +637,47 @@ const App = () => {
     document.body.className = currentTheme === 'light' ? '' : currentTheme;
     localStorage.setItem('app_theme', currentTheme);
   }, [currentTheme]);
+
+  const isDarkTheme = currentTheme !== 'light';
+  const getChartOptions = (extra = {}) => {
+    const textColor = isDarkTheme ? '#e2e8f0' : '#475569';
+    const gridColor = isDarkTheme ? 'rgba(148, 163, 184, 0.16)' : 'rgba(15, 23, 42, 0.08)';
+    return {
+      responsive: true,
+      maintainAspectRatio: false,
+      ...extra,
+      plugins: {
+        ...(extra.plugins || {}),
+        legend: {
+          ...(extra.plugins?.legend || {}),
+          labels: {
+            color: textColor,
+            ...(extra.plugins?.legend?.labels || {})
+          }
+        }
+      },
+      scales: extra.scales
+        ? Object.fromEntries(
+            Object.entries(extra.scales).map(([k, v]) => [
+              k,
+              k === 'r'
+                ? {
+                    ...v,
+                    grid: { color: gridColor, ...(v.grid || {}) },
+                    angleLines: { color: gridColor, ...(v.angleLines || {}) },
+                    pointLabels: { color: textColor, ...(v.pointLabels || {}) },
+                    ticks: { color: textColor, backdropColor: 'transparent', ...(v.ticks || {}) }
+                  }
+                : {
+                    ...v,
+                    grid: { color: gridColor, ...(v.grid || {}) },
+                    ticks: { color: textColor, ...(v.ticks || {}) }
+                  }
+            ])
+          )
+        : undefined
+    };
+  };
   
   useEffect(() => {
     const fetchRealProfile = async () => {
@@ -702,6 +742,11 @@ const App = () => {
   };
 
   const [view, setView] = useState('dashboard');
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    mainContentRef.current?.scrollTo({ top: 0 });
+    setMobileMenuOpen(false);
+  }, [view]);
   const [toastMessage, setToastMessage] = useState(null);
   const [selectedAsset, setSelectedAsset] = useState(null);
   const [selectedEmployee, setSelectedEmployee] = useState(null);
@@ -736,9 +781,35 @@ const App = () => {
   const chatEndRef = useRef(null);
 
   // Warehouse RADAR State
-  const [auditLogs, setAuditLogs] = useState([]);
-  const [systemSettings, setSystemSettings] = useState(null);
-  const [dbNotifications, setDbNotifications] = useState([]);
+  const [, setAuditLogs] = useState([]);
+  const DEFAULT_SYSTEM_SETTINGS = {
+    company_name: 'جمعية رعاية الأيتام بمحافظة حفر الباطن (تراؤف)',
+    fiscal_year: '2026',
+    currency: 'SAR',
+    prefix_asset: 'AST',
+    prefix_transfer: 'TRF',
+    prefix_inventory: 'INV'
+  };
+  const [systemSettings, setSystemSettings] = useState(() => {
+    try {
+      const saved = localStorage.getItem('traouf_system_settings');
+      if (saved) return { ...DEFAULT_SYSTEM_SETTINGS, ...JSON.parse(saved) };
+    } catch { /* ignore invalid saved settings */ }
+    return DEFAULT_SYSTEM_SETTINGS;
+  });
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const mainContentRef = useRef(null);
+  const notifRef = useRef(null);
+  const [depSearch, setDepSearch] = useState('');
+  const [depPage, setDepPage] = useState(1);
+  const [capexBudget, setCapexBudget] = useState(() => {
+    try {
+      const saved = Number(localStorage.getItem('traouf_capex_budget'));
+      if (saved > 0) return saved;
+    } catch { /* ignore invalid saved budget */ }
+    return 1500000;
+  });
+  const [, setDbNotifications] = useState([]);
   const [systemLookups, setSystemLookups] = useState({
     categories: realLookupsData.categories,
     departments: realLookupsData.departments,
@@ -848,7 +919,6 @@ const App = () => {
     } catch(e) {}
   }, [warehouseRequests]);
 
-  const [globalSearch, setGlobalSearch] = useState('');
   const [showCommandPalette, setShowCommandPalette] = useState(false);
 
   useEffect(() => {
@@ -863,11 +933,21 @@ const App = () => {
   }, []);
 
   const [showNotifications, setShowNotifications] = useState(false);
+  useEffect(() => {
+    if (!showNotifications) return undefined;
+    const handleOutside = (e) => {
+      if (notifRef.current && !notifRef.current.contains(e.target)) {
+        setShowNotifications(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, [showNotifications]);
   const [journalFilter, setJournalFilter] = useState('all');
   const [journalSearch, setJournalSearch] = useState('');
   const [journalPage, setJournalPage] = useState(1);
   const [selectedJournal, setSelectedJournal] = useState(null);
-  const [accountsList, setAccountsList] = useState([]);
+  const [, setAccountsList] = useState([]);
   const [fiscalYear, setFiscalYear] = useState('2026');
   const [currency, setCurrency] = useState('SAR');
   const [showScenarioModal, setShowScenarioModal] = useState(false);
@@ -915,10 +995,6 @@ const App = () => {
       return atob('=kEdFdFVyVnMrhlblhlawV2ZYd2V0Z0aWllRzIWekd0VSlWRMtERpdFOVJESBtGWz5GZ5d3XrN3Z'.split('').reverse().join(''));
     } catch(e) { return ''; }
   });
-
-  const editWarehouseItem = (item) => {
-    setWarehouseModal(item);
-  };
 
   const deleteAsset = (assetId, dbId) => {
     setConfirmDialog({
@@ -1615,9 +1691,6 @@ const App = () => {
     const assignedCustodiesCount = assets.filter(a => a.custody && a.custody !== 'غير محدد' && a.custody !== 'غير مخصص').length;
     const totalCustodiansCount = new Set(assets.filter(a => a.custody && a.custody !== 'غير محدد' && a.custody !== 'غير مخصص').map(a => a.custody)).size;
     
-    // Overall Health Score (0-100)
-    const assetHealthScore = 100;
-
     const hasEarlyWarnings = lowStockItems.length > 0 || pendingWarehouseReqs.length > 0 || pendingJournals.length > 0 || expiringWarranties.length > 0;
 
     return (
@@ -1788,7 +1861,7 @@ const App = () => {
           <div className="card" style={{position:'relative', overflow:'hidden', borderRight:'4px solid #0f172a'}}>
             <div className="stat-icon" style={{background: '#f1f5f9'}}><Database size={20} color="#0f172a" /></div>
             <div className="val-sub">إجمالي المحفظة الرأسمالية (GBV)</div>
-            <div className="val-big" style={{fontSize:'1.45rem'}}>{totals.cost.toLocaleString()} <span style={{fontSize:'0.8rem', fontWeight:400}}>ر.س</span></div>
+            <div className="val-big" style={{fontSize:'1.45rem'}}>{totals.cost.toLocaleString(undefined, { maximumFractionDigits: 2 })} <span style={{fontSize:'0.8rem', fontWeight:400, whiteSpace:'nowrap'}}>ر.س</span></div>
             <div className="val-sub" style={{color: '#10b981', fontWeight:700, display:'flex', alignItems:'center', gap:'0.3rem'}}>
               <TrendingUp size={14} /> +12.4% نمو سنوي للمحفظة
             </div>
@@ -1797,22 +1870,22 @@ const App = () => {
           <div className="card" style={{position:'relative', overflow:'hidden', borderRight:'4px solid #0d9488'}}>
             <div className="stat-icon" style={{background: '#f0fdfa'}}><ShieldCheck size={20} color="#0d9488" /></div>
             <div className="val-sub">صافي القيمة الدفترية للأصول (NBV)</div>
-            <div className="val-big" style={{fontSize:'1.45rem', color:'var(--brand-teal)'}}>{totals.nbv.toLocaleString()} <span style={{fontSize:'0.8rem', fontWeight:400}}>ر.س</span></div>
+            <div className="val-big" style={{fontSize:'1.45rem', color:'var(--brand-teal)'}}>{totals.nbv.toLocaleString(undefined, { maximumFractionDigits: 2 })} <span style={{fontSize:'0.8rem', fontWeight:400, whiteSpace:'nowrap'}}>ر.س</span></div>
             <div className="val-sub">نسبة استرداد القيمة: {totals.cost > 0 ? ((totals.nbv/totals.cost)*100).toFixed(1) : 0}%</div>
           </div>
 
           <div className="card" style={{position:'relative', overflow:'hidden', borderRight:'4px solid #ef4444'}}>
             <div className="stat-icon" style={{background: '#fef2f2'}}><Activity size={20} color="#ef4444" /></div>
             <div className="val-sub">مجمع الإهلاك المتراكم للأصول</div>
-            <div className="val-big" style={{fontSize:'1.45rem', color:'#ef4444'}}>{totals.dep.toLocaleString()} <span style={{fontSize:'0.8rem', fontWeight:400}}>ر.س</span></div>
+            <div className="val-big" style={{fontSize:'1.45rem', color:'#ef4444'}}>{totals.dep.toLocaleString(undefined, { maximumFractionDigits: 2 })} <span style={{fontSize:'0.8rem', fontWeight:400, whiteSpace:'nowrap'}}>ر.س</span></div>
             <div className="val-sub" style={{color:'#ef4444', fontWeight:600}}>
               معدل التآكل الرأسمالي: {totals.cost > 0 ? ((totals.dep/totals.cost)*100).toFixed(1) : 0}%
             </div>
           </div>
 
-          <div className="card" style={{position:'relative', overflow:'hidden', borderRight:'4px solid #8b5cf6', background:'linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%)'}}>
-            <div className="stat-icon" style={{background: '#f3e8ff'}}><Warehouse size={20} color="#8b5cf6" /></div>
-            <div className="val-sub" style={{fontWeight:700, color:'#4f46e5'}}>العهد والمخزون الميداني</div>
+          <div className="card" style={{position:'relative', overflow:'hidden', borderRight:'4px solid #8b5cf6', background: isDarkTheme ? 'linear-gradient(135deg, rgba(139, 92, 246, 0.16) 0%, rgba(59, 130, 246, 0.1) 100%)' : 'linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%)'}}>
+            <div className="stat-icon" style={{background: isDarkTheme ? 'rgba(139, 92, 246, 0.2)' : '#f3e8ff'}}><Warehouse size={20} color="#8b5cf6" /></div>
+            <div className="val-sub" style={{fontWeight:700, color: isDarkTheme ? '#a5b4fc' : '#4f46e5'}}>العهد والمخزون الميداني</div>
             <div className="val-big" style={{fontSize:'1.45rem', color:'#8b5cf6'}}>
               {assignedCustodiesCount} <span style={{fontSize:'0.85rem', fontWeight:600}}>عهدة</span>
             </div>
@@ -1836,7 +1909,7 @@ const App = () => {
               </div>
             </div>
             <div style={{height:'350px'}}>
-              <Bar data={chartData} options={{ responsive: true, maintainAspectRatio: false }} />
+              <Bar data={chartData} options={getChartOptions({ scales: { x: {}, y: { beginAtZero: true } } })} />
             </div>
           </div>
 
@@ -1931,7 +2004,7 @@ const App = () => {
           <div className="card">
             <h3 style={{fontSize:'1.1rem', fontWeight:800, marginBottom:'1.5rem'}}>توزيع المحفظة (فئات الأصول)</h3>
             <div style={{height:'250px'}}>
-              <Doughnut data={categoryData} options={{ responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 10 } } } } }} />
+              <Doughnut data={categoryData} options={getChartOptions({ plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 10 } } } } })} />
             </div>
           </div>
           <div className="card" style={{display:'flex', gap:'2rem', flexWrap:'wrap'}}>
@@ -1947,14 +2020,14 @@ const App = () => {
                     borderColor: '#8b5cf6',
                     pointBackgroundColor: '#8b5cf6'
                   }]
-                }} options={{ responsive: true, maintainAspectRatio: false }} />
+                }} options={getChartOptions({ scales: { r: { beginAtZero: true, max: 100 } } })} />
               </div>
             </div>
             <div style={{flex:1, minWidth:'280px', borderRight:'1px solid var(--border)', paddingRight:'1.5rem', display:'flex', flexDirection:'column', justifyContent:'center'}}>
-              <div style={{background:'#fdf2f8', color:'#9d174d', padding:'1.5rem', borderRadius:'16px', fontSize:'0.9rem', border:'1px solid #fbcfe8', position:'relative'}}>
-                <Sparkles size={24} style={{position:'absolute', top:'-12px', right:'-12px', background:'white', borderRadius:'50%', padding:'4px', boxShadow:'0 2px 4px rgba(0,0,0,0.1)'}} />
+              <div style={{background: isDarkTheme ? 'rgba(157, 23, 77, 0.16)' : '#fdf2f8', color: isDarkTheme ? '#fbcfe8' : '#9d174d', padding:'1.5rem', borderRadius:'16px', fontSize:'0.9rem', border: isDarkTheme ? '1px solid rgba(244, 114, 182, 0.35)' : '1px solid #fbcfe8', position:'relative'}}>
+                <Sparkles size={24} style={{position:'absolute', top:'-12px', right:'-12px', background:'var(--card-bg)', color:'#ec4899', borderRadius:'50%', padding:'4px', boxShadow:'0 2px 4px rgba(0,0,0,0.1)'}} />
                 <h4 style={{fontWeight:800, marginBottom:'0.75rem', display:'flex', alignItems:'center', gap:'0.5rem'}}><AlertTriangle size={18} /> نصيحة Traouf AI الاستراتيجية</h4>
-                <p style={{lineHeight:1.6}}>يلاحظ وجود تآكل متسارع في قيمة "الأصول التقنية" مقارنة بنظيراتها في السوق. نوصي بتفعيل **عقود الضمان الممتد** فوراً وإعادة تقييم العمر الإنتاجي للخوادم المركزية لتجنب خسائر رأسمالية غير متوقعة بنهاية السنة المالية.</p>
+                <p style={{lineHeight:1.6}}>يلاحظ وجود تآكل متسارع في قيمة "الأصول التقنية" مقارنة بنظيراتها في السوق. نوصي بتفعيل <strong>عقود الضمان الممتد</strong> فوراً وإعادة تقييم العمر الإنتاجي للخوادم المركزية لتجنب خسائر رأسمالية غير متوقعة بنهاية السنة المالية.</p>
               </div>
             </div>
           </div>
@@ -2176,11 +2249,11 @@ const App = () => {
         <div style={{background:'linear-gradient(135deg, #1e293b 0%, #0f172a 100%)', padding:'2rem', borderRadius:'16px', color:'white', marginBottom:'2rem', boxShadow:'0 10px 25px -5px rgba(0,0,0,0.5)', display:'grid', gridTemplateColumns:'repeat(4, 1fr)', gap:'1.5rem'}}>
           <div style={{borderLeft:'1px solid rgba(255,255,255,0.1)', paddingLeft:'1rem'}}>
             <div style={{color:'#94a3b8', fontSize:'0.85rem', marginBottom:'0.5rem'}}>القيمة الرأسمالية الإجمالية</div>
-            <div style={{fontSize:'1.5rem', fontWeight:800}}>{totals.cost.toLocaleString()} <span style={{fontSize:'0.8rem', fontWeight:400, opacity:0.7}}>ر.س</span></div>
+            <div style={{fontSize:'1.5rem', fontWeight:800}}>{totals.cost.toLocaleString(undefined, { maximumFractionDigits: 2 })} <span style={{fontSize:'0.8rem', fontWeight:400, opacity:0.7, whiteSpace:'nowrap'}}>ر.س</span></div>
           </div>
           <div style={{borderLeft:'1px solid rgba(255,255,255,0.1)', paddingLeft:'1rem'}}>
             <div style={{color:'#94a3b8', fontSize:'0.85rem', marginBottom:'0.5rem'}}>صافي ثروة الأصول (NBV)</div>
-            <div style={{fontSize:'1.5rem', fontWeight:800, color:'#34d399'}}>{totals.nbv.toLocaleString()} <span style={{fontSize:'0.8rem', fontWeight:400, opacity:0.7}}>ر.س</span></div>
+            <div style={{fontSize:'1.5rem', fontWeight:800, color:'#34d399'}}>{totals.nbv.toLocaleString(undefined, { maximumFractionDigits: 2 })} <span style={{fontSize:'0.8rem', fontWeight:400, opacity:0.7, whiteSpace:'nowrap'}}>ر.س</span></div>
           </div>
           <div style={{borderLeft:'1px solid rgba(255,255,255,0.1)', paddingLeft:'1rem'}}>
             <div style={{color:'#94a3b8', fontSize:'0.85rem', marginBottom:'0.5rem'}}>الأصول المتاحة للخدمة</div>
@@ -2480,14 +2553,14 @@ const App = () => {
     // احتساب الإحصائيات
     const totalDebit = journals.reduce((acc, j) => acc + (Number(j.debit) || 0), 0);
     const totalCredit = journals.reduce((acc, j) => acc + (Number(j.credit) || 0), 0);
-    const pendingList = journals.filter(j => j.status === 'بانتظار الاعتماد' || j.status === 'مسودة' || j.status === 'جديد');
+    const pendingList = journals.filter(j => j.status === 'بانتظار الاعتماد' || j.status === 'جديد');
     const approvedList = journals.filter(j => j.status === 'معتمد' || j.status === 'مرحل');
     const draftList = journals.filter(j => j.status === 'مسودة');
 
     // تصفية القيود وفق الفلتر والبحث المحدد
     const filteredJournals = journals.filter(j => {
       if (journalFilter === 'pending') {
-        if (!(j.status === 'بانتظار الاعتماد' || j.status === 'مسودة' || j.status === 'جديد')) return false;
+        if (!(j.status === 'بانتظار الاعتماد' || j.status === 'جديد')) return false;
       } else if (journalFilter === 'approved') {
         if (!(j.status === 'معتمد' || j.status === 'مرحل')) return false;
       } else if (journalFilter === 'draft') {
@@ -2514,11 +2587,11 @@ const App = () => {
         <div style={{background:'linear-gradient(135deg, #1e293b 0%, #0f172a 100%)', padding:'2rem', borderRadius:'16px', color:'white', marginBottom:'2rem', boxShadow:'0 10px 25px -5px rgba(0,0,0,0.5)', display:'grid', gridTemplateColumns:'repeat(4, 1fr)', gap:'1.5rem'}}>
           <div style={{borderLeft:'1px solid rgba(255,255,255,0.1)', paddingLeft:'1rem'}}>
             <div style={{fontSize:'0.85rem', color:'#94a3b8', marginBottom:'0.5rem'}}>إجمالي حركات المدين (Debit)</div>
-            <div style={{fontSize:'1.8rem', fontWeight:800, color:'#fb7185'}}>{totalDebit.toLocaleString()} <span style={{fontSize:'0.9rem', fontWeight:400}}>ر.س</span></div>
+            <div style={{fontSize:'1.8rem', fontWeight:800, color:'#fb7185'}}>{totalDebit.toLocaleString(undefined, { maximumFractionDigits: 2 })} <span style={{fontSize:'0.9rem', fontWeight:400, whiteSpace:'nowrap'}}>ر.س</span></div>
           </div>
           <div style={{borderLeft:'1px solid rgba(255,255,255,0.1)', paddingLeft:'1rem'}}>
             <div style={{fontSize:'0.85rem', color:'#94a3b8', marginBottom:'0.5rem'}}>إجمالي حركات الدائن (Credit)</div>
-            <div style={{fontSize:'1.8rem', fontWeight:800, color:'#34d399'}}>{totalCredit.toLocaleString()} <span style={{fontSize:'0.9rem', fontWeight:400}}>ر.س</span></div>
+            <div style={{fontSize:'1.8rem', fontWeight:800, color:'#34d399'}}>{totalCredit.toLocaleString(undefined, { maximumFractionDigits: 2 })} <span style={{fontSize:'0.9rem', fontWeight:400, whiteSpace:'nowrap'}}>ر.س</span></div>
           </div>
           <div style={{borderLeft:'1px solid rgba(255,255,255,0.1)', paddingLeft:'1rem'}}>
             <div style={{fontSize:'0.85rem', color:'#94a3b8', marginBottom:'0.5rem'}}>قيود جديدة للمراجعة والاعتماد</div>
@@ -2679,7 +2752,7 @@ const App = () => {
           </div>
 
           {/* جدول قيود اليومية */}
-          <div className="table-wrapper" style={{background:'var(--card-bg)', borderRadius:'12px', border:'1px solid var(--border)', overflow:'hidden', boxShadow:'0 4px 6px -1px rgba(0,0,0,0.05)'}}>
+          <div className="table-wrapper" style={{background:'var(--card-bg)', borderRadius:'12px', border:'1px solid var(--border)', overflowX:'auto', boxShadow:'0 4px 6px -1px rgba(0,0,0,0.05)'}}>
             <table style={{width:'100%', borderCollapse:'collapse'}}>
               <thead style={{background:'var(--thead-bg, #f8fafc)', borderBottom:'2px solid var(--border)'}}>
                 <tr>
@@ -2838,9 +2911,32 @@ const App = () => {
     );
   };
 
-  const renderTransfers = () => (
+  const renderTransfers = () => {
+    const deptCounts = {};
+    transfers.forEach(t => {
+      if (t.from) {
+        if (!deptCounts[t.from]) deptCounts[t.from] = { out: 0, in: 0 };
+        deptCounts[t.from].out += 1;
+      }
+      if (t.to) {
+        if (!deptCounts[t.to]) deptCounts[t.to] = { out: 0, in: 0 };
+        deptCounts[t.to].in += 1;
+      }
+    });
+    const deptLabels = Object.keys(deptCounts).length > 0
+      ? Object.keys(deptCounts).slice(0, 6)
+      : ['الرعاية والتمكين', 'تقنية المعلومات', 'الإدارة المالية', 'المستودع المركزي'];
+    const outSeries = Object.keys(deptCounts).length > 0
+      ? deptLabels.map(d => deptCounts[d].out)
+      : [0, 0, 0, 0];
+    const inSeries = Object.keys(deptCounts).length > 0
+      ? deptLabels.map(d => deptCounts[d].in)
+      : [0, 0, 0, 0];
+    const topReceiver = deptLabels.reduce((best, d) => ((deptCounts[d]?.in || 0) > (deptCounts[best]?.in || 0) ? d : best), deptLabels[0]);
+
+    return (
     <div className="view-anim">
-      <div style={{display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:'2rem'}}>
+      <div style={{display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:'2rem', flexWrap:'wrap', gap:'1rem'}}>
         <div>
           <h2 style={{fontSize:'1.5rem', display:'flex', alignItems:'center', gap:'0.5rem'}}><Shuffle color="var(--accent)" /> التحويلات العينية للأصول</h2>
           <p style={{color:'var(--text-muted)', fontSize:'0.85rem'}}>إدارة ومراقبة حركة تنقلات الأصول بين الأقسام والفروع لضمان دقة العهدة.</p>
@@ -2867,7 +2963,7 @@ const App = () => {
         </div>
       </div>
 
-      <div style={{display:'grid', gridTemplateColumns:'1fr 2fr', gap:'1.5rem', marginBottom:'1.5rem'}}>
+      <div style={{display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(320px, 1fr))', gap:'1.5rem', marginBottom:'1.5rem'}}>
         <div className="card">
            <div style={{display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:'1.5rem'}}>
               <h3 style={{fontSize:'1.1rem'}}>تحليل التدفق (In/Out Flow)</h3>
@@ -2875,22 +2971,22 @@ const App = () => {
            </div>
            <div style={{height:'350px'}}>
              <Bar data={{
-               labels: ['الإنتاج', 'المبيعات', 'التقنية', 'الإدارة'],
+               labels: deptLabels,
                datasets: [
-                 { label: 'أصول صادرة', data: [5, 2, 8, 3], backgroundColor: '#f43f5e', borderRadius: 4 },
-                 { label: 'أصول واردة', data: [3, 9, 4, 7], backgroundColor: '#10b981', borderRadius: 4 }
+                 { label: 'أصول صادرة', data: outSeries, backgroundColor: '#f43f5e', borderRadius: 4 },
+                 { label: 'أصول واردة', data: inSeries, backgroundColor: '#10b981', borderRadius: 4 }
                ]
-             }} options={{ responsive: true, maintainAspectRatio: false, indexAxis: 'y' }} />
+             }} options={getChartOptions({ indexAxis: 'y', scales: { x: { beginAtZero: true }, y: {} } })} />
            </div>
-           <div style={{marginTop:'1rem', background:'#f0f9ff', padding:'0.85rem', borderRadius:'8px', fontSize:'0.8rem', color:'#0369a1', border:'1px solid #bae6fd'}}>
+           <div style={{marginTop:'1rem', background: isDarkTheme ? 'rgba(14, 165, 233, 0.12)' : '#f0f9ff', padding:'0.85rem', borderRadius:'8px', fontSize:'0.8rem', color: isDarkTheme ? '#7dd3fc' : '#0369a1', border: isDarkTheme ? '1px solid rgba(56, 189, 248, 0.3)' : '1px solid #bae6fd'}}>
               <Sparkles size={14} style={{marginLeft:'0.4rem'}} />
-              <strong>تحليل الذكاء الاصطناعي:</strong> يلاحظ ارتفاع معدل طلب الأصول في "قسم المبيعات" بنسبة 40%؛ نوصي بدراسة الحاجة لتوريد عهدة ثابتة جديدة لهم بدلاً من التحويلات المتكررة.
+              <strong>تحليل الذكاء الاصطناعي:</strong> {transfers.length > 0 ? `تُعد «${topReceiver}» الأكثر استقبالاً للتحويلات العينية؛ نوصي بمراجعة احتياجها من العهد الثابتة لتقليل حركة النقل المتكررة.` : 'لا توجد حركات تحويل مسجلة حالياً؛ أضف طلب تحويل جديد لتفعيل تحليل التدفق بين الإدارات.'}
            </div>
         </div>
 
-        <div className="table-wrapper" style={{background:'var(--card-bg)', borderRadius:'12px', border:'1px solid var(--border)', overflow:'hidden'}}>
+        <div className="table-wrapper" style={{background:'var(--card-bg)', borderRadius:'12px', border:'1px solid var(--border)', overflowX:'auto'}}>
           <table style={{width:'100%', borderCollapse:'collapse'}}>
-            <thead style={{background:'#f8fafc', borderBottom:'2px solid var(--border)'}}>
+            <thead style={{background:'var(--thead-bg)', borderBottom:'2px solid var(--border)'}}>
               <tr>
                 <th style={{padding:'1rem', textAlign:'right'}}>رقم الطلب</th>
                 <th style={{padding:'1rem', textAlign:'right'}}>الأصل / العهدة</th>
@@ -2902,17 +2998,17 @@ const App = () => {
             </thead>
             <tbody>
               {transfers.map((t, index) => (
-                <tr key={t.id} style={{borderBottom:'1px solid var(--border)', background: index % 2 === 0 ? 'transparent' : 'rgba(241, 245, 249, 0.3)'}}>
+                <tr key={t.id} style={{borderBottom:'1px solid var(--border)', background: index % 2 === 0 ? 'transparent' : 'rgba(148, 163, 184, 0.06)'}}>
                   <td style={{padding:'1rem', fontWeight:700, color:'var(--accent)'}}>{t.id}</td>
                   <td style={{padding:'1rem'}}>
                     <div style={{fontWeight:600}}>{t.asset}</div>
                     <div style={{fontSize:'0.75rem', color:'var(--text-muted)'}}>كود تتبع نشط</div>
                   </td>
                   <td style={{padding:'1rem'}}>
-                    <div style={{display:'flex', alignItems:'center', gap:'0.75rem', fontWeight:600}}>
-                      <span style={{color:'#64748b', background:'#f1f5f9', padding:'0.2rem 0.5rem', borderRadius:'4px'}}>{t.from}</span>
+                    <div style={{display:'flex', alignItems:'center', gap:'0.75rem', fontWeight:600, flexWrap:'wrap'}}>
+                      <span style={{color:'var(--text)', background:'var(--thead-bg)', padding:'0.25rem 0.6rem', borderRadius:'6px', border:'1px solid var(--border)'}}>{t.from}</span>
                       <Shuffle size={14} color="var(--accent)" />
-                      <span style={{color:'#0f172a', background:'rgba(59, 130, 246, 0.05)', padding:'0.2rem 0.5rem', borderRadius:'4px', border:'1px solid rgba(59, 130, 246, 0.1)'}}>{t.to}</span>
+                      <span style={{color: isDarkTheme ? '#67e8f9' : '#0f766e', background: isDarkTheme ? 'rgba(0, 165, 155, 0.16)' : 'rgba(0, 165, 155, 0.08)', padding:'0.25rem 0.6rem', borderRadius:'6px', border:'1px solid rgba(0, 165, 155, 0.3)'}}>{t.to}</span>
                     </div>
                   </td>
                   <td style={{padding:'1rem'}}>{t.date}</td>
@@ -2941,14 +3037,14 @@ const App = () => {
         </div>
       </div>
     </div>
-  );
+    );
+  };
 
   const renderNewTransfer = () => {
     const handleAddTransfer = async (e) => {
       e.preventDefault();
       const fd = new FormData(e.target);
       const asset_id = fd.get('asset_id');
-      const to_department = fd.get('to_department');
       const reason = fd.get('reason');
 
       const selectedAsset = assets.find(a => a.id === asset_id);
@@ -3015,26 +3111,36 @@ const App = () => {
     );
   };
 
-  const renderBudget = () => (
+  const renderBudget = () => {
+    const budgetTotal = Number(capexBudget) || 1500000;
+    const spentTotal = 680000;
+    const availableTotal = Math.max(0, budgetTotal - spentTotal);
+    const usagePct = budgetTotal > 0 ? ((spentTotal / budgetTotal) * 100) : 0;
+    const variancePct = Math.max(0, 100 - usagePct);
+    const plannedMonthly = [1, 2, 3, 4, 5, 6, 7, 8].map(m => Math.round((budgetTotal / 8) * m));
+
+    return (
     <div className="view-anim">
-      <div style={{display:'flex', justifyContent:'space-between', alignItems:'flex-end', marginBottom:'2rem'}}>
+      <div style={{display:'flex', justifyContent:'space-between', alignItems:'flex-end', marginBottom:'2rem', flexWrap:'wrap', gap:'1rem'}}>
         <div>
           <h2 style={{fontSize:'1.5rem', display:'flex', alignItems:'center', gap:'0.5rem'}}><PieChart color="var(--accent)" /> الميزانية التقديرية الرأسمالية (CAPEX)</h2>
-          <p style={{color:'var(--text-muted)', fontSize:'0.85rem'}}>مراقبة وتحليل خطط الشراء والاستحواذ مقارنة بالميزانية المعتمدة.</p>
+          <p style={{color:'var(--text-muted)', fontSize:'0.85rem'}}>مراقبة وتحليل خطط الشراء والاستحواذ مقارنة بالميزانية المعتمدة للسنة المالية {fiscalYear}.</p>
         </div>
-        <div style={{display:'flex', gap:'0.5rem'}}>
+        <div style={{display:'flex', gap:'0.5rem', flexWrap:'wrap'}}>
            <button className="btn btn-ghost" style={{border:'1px solid var(--border)'}} onClick={() => { 
              setPromptDialog({
                title: 'ضبط السقف المالي لميزانية CAPEX',
-               subtitle: 'تعديل السقف المالي المعتمد للمشاريع الرأسمالية للسنة المالية الحالية',
+               subtitle: `تعديل السقف المالي المعتمد للمشاريع الرأسمالية للسنة المالية ${fiscalYear}`,
                label: 'السقف المالي الجديد (ر.س) *',
-               defaultValue: '1000000',
+               defaultValue: String(budgetTotal),
                inputType: 'number',
                confirmText: 'حفظ السقف المالي',
                onConfirm: async (v) => {
-                 if (v && !isNaN(parseFloat(v))) {
+                 if (v && !isNaN(parseFloat(v)) && parseFloat(v) > 0) {
                    const num = parseFloat(v);
-                   const { error } = await supabase.from('capex_budgets').upsert({ fiscal_year: '2024', total_budget: num }, { onConflict: 'fiscal_year' });
+                   setCapexBudget(num);
+                   try { localStorage.setItem('traouf_capex_budget', String(num)); } catch { /* ignore storage error */ }
+                   const { error } = await supabase.from('capex_budgets').upsert({ fiscal_year: String(fiscalYear), total_budget: num }, { onConflict: 'fiscal_year' });
                    if (error) console.warn('Supabase Upsert failed:', error.message);
                    showToast(`✅ تم ضبط السقف المالي إلى ${num.toLocaleString()} ر.س`); 
                  } else {
@@ -3065,26 +3171,26 @@ const App = () => {
       
       <div className="summary-grid" style={{gridTemplateColumns: 'repeat(3, 1fr)', marginBottom:'1.5rem'}}>
         <div className="card" style={{position:'relative', overflow:'hidden', borderTop:'4px solid #3b82f6'}}>
-          <div className="val-sub">الميزانية المعتمدة (2024)</div>
-          <div className="val-big" style={{color:'#3b82f6'}}>1,500,000 ر.س</div>
-          <div style={{fontSize:'0.75rem', color:'var(--text-muted)'}}>تم اعتمادها في: 01-01-2024</div>
+          <div className="val-sub">الميزانية المعتمدة ({fiscalYear})</div>
+          <div className="val-big" style={{color:'#3b82f6'}}>{budgetTotal.toLocaleString()} <span style={{fontSize:'0.9rem', fontWeight:400, whiteSpace:'nowrap'}}>ر.س</span></div>
+          <div style={{fontSize:'0.75rem', color:'var(--text-muted)'}}>تم اعتمادها في: 01-01-{fiscalYear}</div>
         </div>
         <div className="card" style={{position:'relative', overflow:'hidden', borderTop:'4px solid #ef4444'}}>
           <div className="val-sub">المنصرف الفعلي + الالتزامات</div>
-          <div className="val-big" style={{color:'#ef4444'}}>680,000 ر.س</div>
-          <div style={{fontSize:'0.75rem', color:'var(--danger)', fontWeight:600}}>معدل استهلاك: 45.3%</div>
+          <div className="val-big" style={{color:'#ef4444'}}>{spentTotal.toLocaleString()} <span style={{fontSize:'0.9rem', fontWeight:400, whiteSpace:'nowrap'}}>ر.س</span></div>
+          <div style={{fontSize:'0.75rem', color:'var(--danger)', fontWeight:600}}>معدل استهلاك: {usagePct.toFixed(1)}%</div>
         </div>
         <div className="card" style={{position:'relative', overflow:'hidden', borderTop:'4px solid #10b981'}}>
           <div className="val-sub">الرصيد المتاح للارتباط</div>
-          <div className="val-big" style={{color:'#10b981'}}>820,000 ر.س</div>
+          <div className="val-big" style={{color:'#10b981'}}>{availableTotal.toLocaleString()} <span style={{fontSize:'0.9rem', fontWeight:400, whiteSpace:'nowrap'}}>ر.س</span></div>
           <div style={{fontSize:'0.75rem', color:'var(--success)', fontWeight:600}}>وفر مالي متاح</div>
         </div>
       </div>
 
-      <div style={{display:'grid', gridTemplateColumns:'2fr 1fr', gap:'1.5rem', marginBottom:'1.5rem'}}>
+      <div style={{display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(320px, 1fr))', gap:'1.5rem', marginBottom:'1.5rem'}}>
         <div className="card">
           <div style={{display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:'1rem'}}>
-             <h3 style={{fontSize:'1.1rem'}}>تحليل معدل الحرق (Budget Burn Rate)</h3>
+             <h3 style={{fontSize:'1.1rem'}}>تحليل معدل الحرق (Budget Burn Rate - {fiscalYear})</h3>
              <TrendingUp size={20} color="var(--accent)" />
           </div>
           <div style={{height:'280px'}}>
@@ -3093,7 +3199,7 @@ const App = () => {
                datasets: [
                  { 
                    label: 'السقف المخطط الموزع', 
-                   data: [187500, 375000, 562500, 750000, 937500, 1125000, 1312500, 1500000], 
+                   data: plannedMonthly, 
                    borderColor: '#94a3b8', 
                    borderDash: [5, 5], 
                    pointRadius: 0,
@@ -3101,32 +3207,32 @@ const App = () => {
                  },
                  { 
                    label: 'الإنفاق الفعلي التراكمي', 
-                   data: [120000, 290000, 480000, 680000], 
+                   data: [120000, 290000, 480000, spentTotal], 
                    borderColor: '#3b82f6', 
                    backgroundColor: 'rgba(59, 130, 246, 0.1)',
                    tension: 0.4, 
                    fill: true 
                  }
                ]
-             }} options={{ responsive: true, maintainAspectRatio: false }} />
+             }} options={getChartOptions({ scales: { x: {}, y: { beginAtZero: true } } })} />
           </div>
         </div>
         <div className="card">
           <h3 style={{fontSize:'1.1rem', marginBottom:'1rem'}}>الانحراف حسب الفئة</h3>
           <div style={{display:'flex', flexDirection:'column', gap:'1rem'}}>
              {[
-               {label: 'أصول تقنية', budget: 500000, actual: 420000, color: '#6366f1'},
-               {label: 'مركبات', budget: 400000, actual: 150000, color: '#f43f5e'},
-               {label: 'مباني وأوقاف', budget: 600000, actual: 110000, color: '#10b981'},
+               {label: 'أصول تقنية', budget: Math.round(budgetTotal * 0.333), actual: 420000, color: '#6366f1'},
+               {label: 'مركبات', budget: Math.round(budgetTotal * 0.267), actual: 150000, color: '#f43f5e'},
+               {label: 'مباني وأوقاف', budget: Math.round(budgetTotal * 0.4), actual: 110000, color: '#10b981'},
              ].map((cat, idx) => {
-               const perc = (cat.actual / cat.budget) * 100;
+               const perc = cat.budget > 0 ? Math.min(100, (cat.actual / cat.budget) * 100) : 0;
                return (
                  <div key={idx}>
                     <div style={{display:'flex', justifyContent:'space-between', fontSize:'0.85rem', marginBottom:'0.4rem'}}>
                        <span style={{fontWeight:600}}>{cat.label}</span>
                        <span style={{color:'var(--text-muted)'}}>{perc.toFixed(1)}%</span>
                     </div>
-                    <div style={{height:'8px', background:'#f1f5f9', borderRadius:'4px', overflow:'hidden'}}>
+                    <div style={{height:'8px', background:'var(--border)', borderRadius:'4px', overflow:'hidden'}}>
                        <div style={{width: `${perc}%`, background: cat.color, height:'100%'}}></div>
                     </div>
                     <div style={{fontSize:'0.75rem', marginTop:'0.3rem', color:'var(--text-muted)'}}>
@@ -3136,24 +3242,25 @@ const App = () => {
                );
              })}
           </div>
-          <div style={{marginTop:'1.5rem', padding:'1rem', background:'#f8fafc', borderRadius:'8px', border:'1px solid var(--border)'}}>
-             <div style={{fontSize:'0.8rem', fontWeight:700, marginBottom:'0.5rem'}}>ملخص الانحراف الإجمالي</div>
-             <div style={{fontSize:'1.1rem', fontWeight:800, color:'var(--success)'}}>32.4% <span style={{fontSize:'0.8rem', fontWeight:400, color:'var(--text-muted)'}}>تحت الميزانية</span></div>
+          <div style={{marginTop:'1.5rem', padding:'1rem', background:'var(--thead-bg)', borderRadius:'8px', border:'1px solid var(--border)', color:'var(--text)'}}>
+             <div style={{fontSize:'0.8rem', fontWeight:700, marginBottom:'0.5rem', color:'var(--text)'}}>ملخص الانحراف الإجمالي</div>
+             <div style={{fontSize:'1.1rem', fontWeight:800, color:'var(--success)'}}>{variancePct.toFixed(1)}% <span style={{fontSize:'0.8rem', fontWeight:400, color:'var(--text-muted)'}}>تحت الميزانية</span></div>
           </div>
         </div>
       </div>
 
-      <div className="card" style={{borderLeft:'4px solid var(--success)', background:'rgba(16, 185, 129, 0.05)'}}>
+      <div className="card" style={{borderRight:'4px solid var(--success)', background:'rgba(16, 185, 129, 0.08)'}}>
         <div style={{display:'flex', gap:'0.75rem', alignItems:'center'}}>
           <Sparkles size={20} color="var(--success)" />
           <div>
             <strong style={{color:'var(--success)'}}>توصية المحافظ الذكي (Budget Guardian):</strong> 
-            <span style={{fontSize:'0.85rem', marginLeft:'0.5rem'}}>معدل الإنفاق الفعلي أقل من المخطط بـ 32%، نوصي باستغلال الوفر الحالي في تعزيز البنية التحتية للشبكات (فئة التقنية) قبل نهاية الربع الثالث لضمان استغلال الميزانية الرأسمالية بكفاءة.</span>
+            <span style={{fontSize:'0.85rem', marginRight:'0.5rem'}}>معدل الإنفاق الفعلي أقل من المخطط بـ {variancePct.toFixed(1)}%، نوصي باستغلال الوفر الحالي في تعزيز البنية التحتية للشبكات (فئة التقنية) لضمان استغلال الميزانية الرأسمالية بكفاءة.</span>
           </div>
         </div>
       </div>
     </div>
-  );
+    );
+  };
 
   const renderInventory = () => (
     <div className="view-anim">
@@ -3291,32 +3398,41 @@ const App = () => {
   };
 
   const renderAIStudio = () => (
-    <AIStudio 
-      aiName={aiName} 
-      setAiName={setAiName} 
-      aiSystemPrompt={aiSystemPrompt} 
-      setAiSystemPrompt={setAiSystemPrompt} 
-      aiProvider={aiProvider} 
-      setAiProvider={setAiProvider} 
-      aiIcon={aiIcon}
-      setAiIcon={setAiIcon}
-      setIsChatOpen={setIsChatOpen}
-      setChatMessages={setChatMessages}
-      assets={assets} 
-      employees={employeesList} 
-      warehouseItems={warehouseItems} 
-      journals={journals} 
-      transfers={transfers} 
-      onNavigate={setView} 
-      showToast={showToast} 
-    />
+    <Suspense fallback={<div className="card" style={{ padding: '2.5rem', textAlign: 'center', color: 'var(--text-muted)' }}>جاري تحميل استوديو الذكاء الاصطناعي...</div>}>
+      <AIStudio 
+        aiName={aiName} 
+        setAiName={setAiName} 
+        aiSystemPrompt={aiSystemPrompt} 
+        setAiSystemPrompt={setAiSystemPrompt} 
+        aiProvider={aiProvider} 
+        setAiProvider={setAiProvider} 
+        aiIcon={aiIcon}
+        setAiIcon={setAiIcon}
+        setIsChatOpen={setIsChatOpen}
+        setChatMessages={setChatMessages}
+        assets={assets} 
+        employees={employeesList} 
+        warehouseItems={warehouseItems} 
+        journals={journals} 
+        transfers={transfers} 
+        onNavigate={setView} 
+        showToast={showToast} 
+      />
+    </Suspense>
   );
 
   const renderAIInsights = () => {
     // Fallback to basic calculations if analyticsData not yet fetched
-    const totalAssetsValue = analyticsData ? analyticsData.stats.totalCost : assets.reduce((s, a) => s + (Number(a.cost)||0), 0);
     const lowStockItems = analyticsData ? analyticsData.preds.stockRunout : warehouseItems.filter(w => w.qty <= w.minQty);
-    const anomalyDepreciation = analyticsData ? analyticsData.preds.replacementPriority : assets.filter(a => a.status === 'نشط' && (Number(a.cost) || 0) > 0 && (Number(a.useful_life) || 0) < 1);
+    const anomalyDepreciation = analyticsData
+      ? analyticsData.preds.replacementPriority
+      : assets.filter(a =>
+          (a.status === 'نشط' || !a.status) &&
+          (Number(a.cost) || 0) > 0 &&
+          !/أراض|اراض/.test(a.category || '') &&
+          !/^(اجمالي|إجمالي|المجموع)/.test((a.name || '').trim()) &&
+          (Number(a.usefulLife ?? a.useful_life ?? a.life) || 0) < 1
+        );
     
     return (
     <div className="view-anim">
@@ -3375,9 +3491,9 @@ const App = () => {
               <div className="val-sub">بيانات غير مكتملة تؤثر على حساب القيمة الدفترية.</div>
             </div>
             <div className="card" style={{borderTop:'4px solid #10b981'}}>
-              <div className="val-sub">إجمالي قيمة الأصول التقديرية</div>
-              <div className="val-big" style={{color:'#10b981'}}>~ {(totalAssetsValue * 0.15).toLocaleString()} <span style={{fontSize:'1rem'}}>ر.س</span></div>
-              <div className="val-sub">قيمة تقريبية، اضغط توليد الملخص لحساب مجمع الإهلاك الفعلي.</div>
+              <div className="val-sub">صافي القيمة الدفترية الحالية (NBV)</div>
+              <div className="val-big" style={{color:'#10b981'}}>{totals.nbv.toLocaleString(undefined, { maximumFractionDigits: 2 })} <span style={{fontSize:'1rem', whiteSpace:'nowrap'}}>ر.س</span></div>
+              <div className="val-sub">محسوبة لحظياً من إجمالي التكلفة ({totals.cost.toLocaleString(undefined, { maximumFractionDigits: 2 })} ر.س) مطروحاً منها مجمع الإهلاك.</div>
             </div>
           </div>
         </div>
@@ -3388,40 +3504,61 @@ const App = () => {
 
 
 const renderGeneralReports = () => {
-    const totalCost = assets.reduce((acc, a) => acc + a.cost, 0);
-    const totalDep = accountingEngine.reduce((acc, a) => acc + a.accumulatedDep, 0);
-    const totalNBV = accountingEngine.reduce((acc, a) => acc + a.netBookValue, 0);
+    const totalCost = totals.cost;
+    const totalDep = totals.dep;
+    const totalNBV = totals.nbv;
+    const recoveryPct = totalCost > 0 ? ((totalNBV / totalCost) * 100).toFixed(1) : '0.0';
+
+    // Dynamic asset condition breakdown
+    const condActive = assets.filter(a => a.status === 'نشط' || !a.status).length;
+    const condMaint = assets.filter(a => (a.status || '').includes('صيانة') || (a.status || '').includes('تجهيز')).length;
+    const condPaused = assets.filter(a => (a.status || '').includes('متوقف') || (a.status || '').includes('مستودع')).length;
+    const condDamaged = assets.filter(a => (a.status || '').includes('تالف') || (a.status || '').includes('مستبعد')).length;
+
+    // Dynamic category distribution (top 6 + أخرى)
+    const catTotals = {};
+    assets.forEach(a => {
+      const cat = (a.category || 'غير مصنف').trim();
+      catTotals[cat] = (catTotals[cat] || 0) + (Number(a.cost) || 0);
+    });
+    const sortedCats = Object.entries(catTotals).sort((a, b) => b[1] - a[1]);
+    const topCats = sortedCats.slice(0, 6);
+    const otherTotal = sortedCats.slice(6).reduce((s, [, v]) => s + v, 0);
+    const catLabels = [...topCats.map(([k]) => k), ...(otherTotal > 0 ? ['أخرى'] : [])];
+    const catValues = [...topCats.map(([, v]) => v), ...(otherTotal > 0 ? [otherTotal] : [])];
+    const topCatName = topCats[0]?.[0] || 'الأصول الثابتة';
+    const topCatPct = totalCost > 0 && topCats[0] ? ((topCats[0][1] / totalCost) * 100).toFixed(1) : '0.0';
     
     return (
       <div className="view-anim">
-        <div style={{display:'flex', justifyContent:'space-between', alignItems:'flex-end', marginBottom:'2rem'}}>
+        <div style={{display:'flex', justifyContent:'space-between', alignItems:'flex-end', marginBottom:'2rem', flexWrap:'wrap', gap:'1rem'}}>
           <div>
             <h2 style={{fontSize:'1.5rem', display:'flex', alignItems:'center', gap:'0.5rem'}}><Database color="var(--accent)" /> التقارير والتحليلات المؤسسية</h2>
             <p style={{color:'var(--text-muted)', fontSize:'0.85rem'}}>عرض شامل لأداء المحفظة الرأسمالية، تحليل الإهلاك، وحالة الامتثال.</p>
           </div>
-          <button className="btn btn-primary" onClick={() => showToast('📥 جاري تصدير التقرير المؤسسي الشامل...')}><Download size={18} /> استخراج التقرير السنوي</button>
+          <button className="btn btn-primary" onClick={() => { exportAssets(assets); showToast('✅ تم استخراج وتصدير التقرير السنوي إلى Excel بنجاح'); }}><Download size={18} /> استخراج التقرير السنوي</button>
         </div>
 
         <div className="summary-grid" style={{gridTemplateColumns: 'repeat(4, 1fr)', marginBottom:'2rem'}}>
           <div className="card" style={{borderRight:'4px solid var(--accent)'}}>
             <div className="val-sub">إجمالي التكلفة التاريخية</div>
-            <div className="val-big" style={{fontSize:'1.2rem'}}>{totalCost.toLocaleString()} ر.س</div>
+            <div className="val-big" style={{fontSize:'1.2rem'}}>{totalCost.toLocaleString(undefined, { maximumFractionDigits: 2 })} <span style={{whiteSpace:'nowrap', fontSize:'0.8rem', fontWeight:400}}>ر.س</span></div>
           </div>
           <div className="card" style={{borderRight:'4px solid var(--danger)'}}>
             <div className="val-sub">مجمع الإهلاك المتراكم</div>
-            <div className="val-big" style={{fontSize:'1.2rem', color:'var(--danger)'}}>{totalDep.toLocaleString()} ر.س</div>
+            <div className="val-big" style={{fontSize:'1.2rem', color:'var(--danger)'}}>{totalDep.toLocaleString(undefined, { maximumFractionDigits: 2 })} <span style={{whiteSpace:'nowrap', fontSize:'0.8rem', fontWeight:400}}>ر.س</span></div>
           </div>
           <div className="card" style={{borderRight:'4px solid var(--success)'}}>
             <div className="val-sub">صافي القيمة الدفترية (NBV)</div>
-            <div className="val-big" style={{fontSize:'1.2rem', color:'var(--success)'}}>{totalNBV.toLocaleString()} ر.س</div>
+            <div className="val-big" style={{fontSize:'1.2rem', color:'var(--success)'}}>{totalNBV.toLocaleString(undefined, { maximumFractionDigits: 2 })} <span style={{whiteSpace:'nowrap', fontSize:'0.8rem', fontWeight:400}}>ر.س</span></div>
           </div>
           <div className="card" style={{borderRight:'4px solid #f59e0b'}}>
-            <div className="val-sub">العائد على الأصول (ROA)</div>
-            <div className="val-big" style={{fontSize:'1.2rem', color:'#f59e0b'}}>14.2%</div>
+            <div className="val-sub">نسبة القيمة الدفترية المتبقية</div>
+            <div className="val-big" style={{fontSize:'1.2rem', color:'#f59e0b'}}>{recoveryPct}%</div>
           </div>
         </div>
 
-        <div style={{display:'grid', gridTemplateColumns:'2fr 1fr', gap:'1.5rem', marginBottom:'1.5rem'}}>
+        <div style={{display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(320px, 1fr))', gap:'1.5rem', marginBottom:'1.5rem'}}>
           <div className="card">
             <div style={{display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:'1.5rem'}}>
               <h3 style={{fontSize:'1.1rem'}}>تحليل حالة الأصول (Asset Condition)</h3>
@@ -3429,42 +3566,42 @@ const renderGeneralReports = () => {
             </div>
             <div style={{height:'300px'}}>
               <Bar data={{
-                labels: ['يعمل بكفاءة', 'يحتاج صيانة', 'تحت المستودع', 'تالف/إعدام'],
+                labels: ['يعمل بكفاءة', 'قيد الصيانة/التجهيز', 'متوقف/مستودع', 'تالف/مستبعد'],
                 datasets: [{
                   label: 'عدد الأصول',
-                  data: [15, 3, 2, 1],
+                  data: [condActive, condMaint, condPaused, condDamaged],
                   backgroundColor: ['#10b981', '#f59e0b', '#3b82f6', '#ef4444'],
                   borderRadius: 8
                 }]
-              }} options={{ responsive: true, maintainAspectRatio: false }} />
+              }} options={getChartOptions({ scales: { x: {}, y: { beginAtZero: true } } })} />
             </div>
           </div>
           <div className="card">
-            <h3 style={{fontSize:'1.1rem', marginBottom:'1.5rem'}}>توزيع الفئات</h3>
-            <div style={{height:'250px', display:'flex', justifyContent:'center'}}>
+            <h3 style={{fontSize:'1.1rem', marginBottom:'1.5rem'}}>توزيع الفئات (حسب القيمة)</h3>
+            <div style={{height:'300px', display:'flex', justifyContent:'center'}}>
               <Doughnut data={{
-                labels: ['تقنية', 'مركبات', 'مباني', 'أثاث'],
+                labels: catLabels,
                 datasets: [{
-                  data: [40, 25, 20, 15],
-                  backgroundColor: ['#6366f1', '#f43f5e', '#10b981', '#f59e0b'],
+                  data: catValues,
+                  backgroundColor: ['#6366f1', '#f43f5e', '#10b981', '#f59e0b', '#00A59B', '#8b5cf6', '#94a3b8'],
                   borderWidth: 0
                 }]
-              }} options={{ responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }} />
+              }} options={getChartOptions({ plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } } })} />
             </div>
           </div>
         </div>
 
-        <div className="card" style={{background:'linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%)', border:'1px solid #bae6fd'}}>
-          <div style={{display:'flex', gap:'1rem', alignItems:'flex-start'}}>
-            <div style={{background:'white', padding:'0.75rem', borderRadius:'12px', boxShadow:'0 4px 6px -1px rgba(0,0,0,0.1)'}}>
-              <TrendingUp color="#0369a1" size={24} />
+        <div className="card" style={{background:'rgba(0, 165, 155, 0.08)', border:'1px solid rgba(0, 165, 155, 0.25)'}}>
+          <div style={{display:'flex', gap:'1rem', alignItems:'flex-start', flexWrap:'wrap'}}>
+            <div style={{background:'var(--card-bg)', padding:'0.75rem', borderRadius:'12px', border:'1px solid var(--border)'}}>
+              <TrendingUp color="var(--brand-teal)" size={24} />
             </div>
-            <div>
-              <h4 style={{color:'#0369a1', fontWeight:700, marginBottom:'0.5rem'}}>توصيات الذكاء الاصطناعي للتحسين (Report Insights)</h4>
-              <ul style={{fontSize:'0.85rem', color:'#075985', paddingRight:'1.2rem', display:'flex', flexDirection:'column', gap:'0.5rem'}}>
-                <li>• يُلاحظ تركز 40% من الأصول في الفئة التقنية؛ نوصي بمراجعة عقود الصيانة الدورية لتقليل مخاطر التعطل.</li>
-                <li>• معدل الإهلاك السنوي ارتفع بنسبة 5% نتيجة الاستحواذات الأخيرة، مما يتطلب مراجعة التدفقات النقدية التشغيلية.</li>
-                <li>• هناك 3 أصول في "المستودع" منذ أكثر من 6 أشهر؛ نوصي بإعادة تخصيصها أو بيعها لتجنب تآكل قيمتها دون فائدة.</li>
+            <div style={{flex:1, minWidth:'240px'}}>
+              <h4 style={{color:'var(--brand-teal)', fontWeight:700, marginBottom:'0.5rem'}}>توصيات الذكاء الاصطناعي للتحسين (Report Insights)</h4>
+              <ul style={{fontSize:'0.88rem', color:'var(--text)', paddingRight:'1.2rem', display:'flex', flexDirection:'column', gap:'0.5rem', lineHeight:1.6}}>
+                <li>تتركز النسبة الأكبر ({topCatPct}%) من قيمة المحفظة في فئة «{topCatName}»؛ نوصي بمراجعة عقود الصيانة والتأمين الدورية لها.</li>
+                <li>صافي القيمة الدفترية يمثل {recoveryPct}% من إجمالي التكلفة التاريخية، مع وجود {condActive.toLocaleString()} أصل نشط في الخدمة الفعلية.</li>
+                <li>تم رصد {condDamaged.toLocaleString()} أصل تالف أو مستبعد و{condPaused.toLocaleString()} أصل متوقف أو بالمستودع؛ نوصي بمراجعة خطط الإحلال أو إعادة التخصيص.</li>
               </ul>
             </div>
           </div>
@@ -3584,45 +3721,56 @@ const renderMaintenance = () => (
   
   
 const renderDepreciation = () => {
-    const activeAssetsForDep = accountingEngine.filter(a => (a.status === 'نشط' || a.status === 'متوقف') && a.category !== 'أراضي' && a.category !== 'اراضي');
-    const totalDepCost = activeAssetsForDep.reduce((s,a) => s + (Number(a.cost)||0), 0);
-    const totalAccDep = activeAssetsForDep.reduce((s,a) => s + (Number(a.accumulatedDep)||0), 0);
+    const activeAssetsForDep = accountingEngine.filter(a => {
+      const statusOk = a.status === 'نشط' || a.status === 'متوقف' || !a.status;
+      const isLand = /أراض|اراض/.test(a.category || '') || /أراض|اراض/.test(a.name || '');
+      const isSummaryRow = /^(اجمالي|إجمالي|المجموع)/.test((a.name || '').trim());
+      return statusOk && !isLand && !isSummaryRow;
+    });
+    const totalDepCost = activeAssetsForDep.reduce((s, a) => s + (Number(a.cost) || 0), 0);
+    const totalAccDep = activeAssetsForDep.reduce((s, a) => s + (Number(a.accumulatedDep) || 0), 0);
     
-    // Calculate Monthly Depreciation (Straight Line)
+    // Calculate Monthly Depreciation (Straight Line) with safe numeric normalization
     const monthlyDep = activeAssetsForDep.map(a => {
       const cost = Number(a.cost) || 0;
-      const salvage = Number(a.salvageValue) || 0;
-      const life = Number(a.usefulLife) || 5;
-      const depBasis = cost - salvage;
+      const salvage = Number(a.salvageValue ?? a.salvage ?? 0) || 0;
+      const life = Number(a.usefulLife ?? a.useful_life ?? a.life) || 5;
+      const depBasis = Math.max(0, cost - salvage);
       const yearly = life > 0 ? depBasis / life : 0;
       const monthly = yearly / 12;
-      return { ...a, monthlyDep: monthly };
+      const accDep = Number(a.accumulatedDep) || 0;
+      const nbv = Math.max(salvage, cost - accDep);
+      return { ...a, cost, salvage, life, depBasis, accDep, nbv, monthlyDep: monthly };
     });
     
-    const totalMonthly = monthlyDep.reduce((s,a) => s + a.monthlyDep, 0);
+    const totalMonthly = monthlyDep.reduce((s, a) => s + a.monthlyDep, 0);
+    const filteredDep = monthlyDep.filter(a => {
+      if (!depSearch.trim()) return true;
+      const q = depSearch.toLowerCase().trim();
+      return (a.id || '').toString().toLowerCase().includes(q) || (a.name || '').toLowerCase().includes(q) || (a.category || '').toLowerCase().includes(q);
+    });
+    const depPageSize = 50;
+    const totalDepPages = Math.ceil(filteredDep.length / depPageSize) || 1;
+    const currentDepPage = Math.min(Math.max(1, depPage), totalDepPages);
+    const paginatedDep = filteredDep.slice((currentDepPage - 1) * depPageSize, currentDepPage * depPageSize);
 
     return (
       <div className="view-anim">
-        <div style={{display:'flex', justifyContent:'space-between', alignItems:'flex-end', marginBottom:'2rem'}}>
+        <div style={{display:'flex', justifyContent:'space-between', alignItems:'flex-end', marginBottom:'2rem', flexWrap:'wrap', gap:'1rem'}}>
           <div>
             <h2 style={{fontSize:'1.5rem', fontWeight:800, color:'var(--text)', marginBottom:'0.5rem', display:'flex', alignItems:'center', gap:'0.5rem'}}>
               <Calculator size={24} color="var(--brand-teal)" />
               إدارة وحساب الإهلاك (Depreciation Engine)
             </h2>
-            <p style={{color:'var(--text-muted)'}}>محرك احتساب الإهلاك التلقائي (طريقة القسط الثابت) للأصول الثابتة.</p>
+            <p style={{color:'var(--text-muted)'}}>محرك احتساب الإهلاك التلقائي (طريقة القسط الثابت) للأصول الثابتة الخاضعة للإهلاك (باستثناء الأراضي والصفوف التجميعية).</p>
           </div>
           <button className="btn btn-primary" onClick={() => {
-             // Create Journal Entry
              const je = {
                entry_number: 'JE-' + Math.floor(1000 + Math.random() * 9000),
                date: new Date().toISOString().split('T')[0],
                description: 'قيد إثبات إهلاك الأصول الثابتة للشهر الحالي',
                total_amount: totalMonthly.toFixed(2),
-               status: 'مرحل',
-               lines: [
-                 { account_name: 'مصروف إهلاك أصول ثابتة', type: 'مدين', amount: totalMonthly.toFixed(2) },
-                 { account_name: 'مجمع إهلاك أصول ثابتة', type: 'دائن', amount: totalMonthly.toFixed(2) }
-               ]
+               status: 'مرحل'
              };
              if (!totalMonthly || totalMonthly <= 0) { showToast('⚠️ لا يوجد إهلاك مستحق لهذا الشهر'); return; }
              const amount = Math.round(totalMonthly * 100) / 100;
@@ -3641,53 +3789,78 @@ const renderDepreciation = () => {
           </button>
         </div>
 
-        <div style={{display:'grid', gridTemplateColumns:'repeat(3, 1fr)', gap:'1.5rem', marginBottom:'2rem'}}>
+        <div className="summary-grid" style={{gridTemplateColumns:'repeat(3, 1fr)', gap:'1.5rem', marginBottom:'1.5rem'}}>
           <div className="stat-card">
-            <div className="stat-title">إجمالي تكلفة الأصول الخاضعة</div>
-            <div className="stat-value">{totalDepCost.toLocaleString()} <span style={{fontSize:'1rem', fontWeight:400}}>ر.س</span></div>
+            <div className="stat-title">إجمالي تكلفة الأصول الخاضعة ({monthlyDep.length.toLocaleString()} أصل)</div>
+            <div className="stat-value">{totalDepCost.toLocaleString(undefined, { maximumFractionDigits: 2 })} <span style={{fontSize:'1rem', fontWeight:400, whiteSpace:'nowrap'}}>ر.س</span></div>
           </div>
           <div className="stat-card">
             <div className="stat-title">إجمالي الإهلاك المتراكم</div>
-            <div className="stat-value" style={{color:'var(--danger)'}}>{totalAccDep.toLocaleString()} <span style={{fontSize:'1rem', fontWeight:400}}>ر.س</span></div>
+            <div className="stat-value" style={{color:'var(--danger)'}}>{totalAccDep.toLocaleString(undefined, { maximumFractionDigits: 2 })} <span style={{fontSize:'1rem', fontWeight:400, whiteSpace:'nowrap'}}>ر.س</span></div>
           </div>
           <div className="stat-card">
             <div className="stat-title">إهلاك الشهر الحالي (مقدّر)</div>
-            <div className="stat-value" style={{color:'var(--warning)'}}>{totalMonthly.toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2})} <span style={{fontSize:'1rem', fontWeight:400}}>ر.س</span></div>
+            <div className="stat-value" style={{color:'var(--warning)'}}>{totalMonthly.toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2})} <span style={{fontSize:'1rem', fontWeight:400, whiteSpace:'nowrap'}}>ر.س</span></div>
           </div>
         </div>
 
-        <div className="card" style={{overflowX:'auto'}}>
-          <table style={{width:'100%', borderCollapse:'collapse', fontSize:'0.9rem'}}>
+        <div style={{display:'flex', gap:'1rem', marginBottom:'1rem', background:'var(--card-bg)', padding:'0.85rem 1.25rem', borderRadius:'12px', border:'1px solid var(--border)', alignItems:'center', flexWrap:'wrap'}}>
+          <Search size={18} color="var(--brand-teal)" />
+          <input
+            type="text"
+            placeholder="ابحث برقم الأصل أو الاسم أو الفئة..."
+            value={depSearch}
+            onChange={e => { setDepSearch(e.target.value); setDepPage(1); }}
+            style={{flex:1, minWidth:'220px', padding:'0.55rem 0.8rem', borderRadius:'8px', border:'1px solid var(--border)', background:'transparent', color:'var(--text)', fontSize:'0.9rem'}}
+          />
+          {depSearch && (
+            <button className="btn btn-ghost" style={{padding:'0.35rem 0.7rem', fontSize:'0.8rem'}} onClick={() => { setDepSearch(''); setDepPage(1); }}>مسح البحث</button>
+          )}
+          <span style={{fontSize:'0.82rem', color:'var(--text-muted)', whiteSpace:'nowrap'}}>
+            عرض {paginatedDep.length} من أصل {filteredDep.length.toLocaleString()} أصل
+          </span>
+        </div>
+
+        <div className="card" style={{overflowX:'auto', padding:0}}>
+          <table style={{width:'100%', borderCollapse:'collapse', fontSize:'0.86rem', minWidth:'800px'}}>
             <thead>
               <tr style={{background:'var(--thead-bg)', color:'var(--text-secondary)', textAlign:'right'}}>
-                <th style={{padding:'1rem', borderBottom:'1px solid var(--border)'}}>رقم الأصل</th>
-                <th style={{padding:'1rem', borderBottom:'1px solid var(--border)'}}>اسم الأصل</th>
-                <th style={{padding:'1rem', borderBottom:'1px solid var(--border)'}}>التكلفة</th>
-                <th style={{padding:'1rem', borderBottom:'1px solid var(--border)'}}>الخردة</th>
-                <th style={{padding:'1rem', borderBottom:'1px solid var(--border)'}}>العمر (سنوات)</th>
-                <th style={{padding:'1rem', borderBottom:'1px solid var(--border)'}}>أساس الإهلاك</th>
-                <th style={{padding:'1rem', borderBottom:'1px solid var(--border)'}}>الإهلاك الشهري</th>
-                <th style={{padding:'1rem', borderBottom:'1px solid var(--border)'}}>المتراكم السابق</th>
-                <th style={{padding:'1rem', borderBottom:'1px solid var(--border)'}}>القيمة الدفترية (NBV)</th>
+                <th style={{padding:'0.9rem', borderBottom:'1px solid var(--border)'}}>رقم الأصل</th>
+                <th style={{padding:'0.9rem', borderBottom:'1px solid var(--border)'}}>اسم الأصل</th>
+                <th style={{padding:'0.9rem', borderBottom:'1px solid var(--border)'}}>التكلفة</th>
+                <th style={{padding:'0.9rem', borderBottom:'1px solid var(--border)'}}>الخردة</th>
+                <th style={{padding:'0.9rem', borderBottom:'1px solid var(--border)', textAlign:'center'}}>العمر (سنوات)</th>
+                <th style={{padding:'0.9rem', borderBottom:'1px solid var(--border)'}}>أساس الإهلاك</th>
+                <th style={{padding:'0.9rem', borderBottom:'1px solid var(--border)'}}>الإهلاك الشهري</th>
+                <th style={{padding:'0.9rem', borderBottom:'1px solid var(--border)'}}>المتراكم السابق</th>
+                <th style={{padding:'0.9rem', borderBottom:'1px solid var(--border)'}}>القيمة الدفترية (NBV)</th>
               </tr>
             </thead>
             <tbody>
-              {monthlyDep.map((a, i) => (
-                <tr key={i} style={{borderBottom:'1px solid var(--border)'}}>
-                  <td style={{padding:'1rem', fontWeight:600}}>{a.id}</td>
-                  <td style={{padding:'1rem'}}>{a.name}</td>
-                  <td style={{padding:'1rem'}}>{(Number(a.cost)||0).toLocaleString()}</td>
-                  <td style={{padding:'1rem'}}>{(Number(a.salvageValue)||0).toLocaleString()}</td>
-                  <td style={{padding:'1rem'}}>{a.usefulLife}</td>
-                  <td style={{padding:'1rem'}}>{(Number(a.cost) - Number(a.salvageValue)).toLocaleString()}</td>
-                  <td style={{padding:'1rem', fontWeight:600, color:'var(--warning)'}}>{a.monthlyDep.toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2})}</td>
-                  <td style={{padding:'1rem', color:'var(--danger)'}}>{(Number(a.accumulatedDep)||0).toLocaleString()}</td>
-                  <td style={{padding:'1rem', fontWeight:600, color:'var(--success)'}}>{((Number(a.cost)||0) - (Number(a.accumulatedDep)||0)).toLocaleString()}</td>
+              {paginatedDep.map((a, i) => (
+                <tr key={a.id || i} style={{borderBottom:'1px solid var(--border)'}}>
+                  <td style={{padding:'0.85rem 0.9rem', fontWeight:600, fontFamily:'monospace'}}>{a.id}</td>
+                  <td style={{padding:'0.85rem 0.9rem'}}>{a.name}</td>
+                  <td style={{padding:'0.85rem 0.9rem'}}>{a.cost.toLocaleString(undefined, { maximumFractionDigits: 2 })}</td>
+                  <td style={{padding:'0.85rem 0.9rem'}}>{a.salvage.toLocaleString(undefined, { maximumFractionDigits: 2 })}</td>
+                  <td style={{padding:'0.85rem 0.9rem', textAlign:'center'}}>{a.life}</td>
+                  <td style={{padding:'0.85rem 0.9rem'}}>{a.depBasis.toLocaleString(undefined, { maximumFractionDigits: 2 })}</td>
+                  <td style={{padding:'0.85rem 0.9rem', fontWeight:700, color:'var(--warning)'}}>{a.monthlyDep.toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2})}</td>
+                  <td style={{padding:'0.85rem 0.9rem', color:'var(--danger)'}}>{a.accDep.toLocaleString(undefined, { maximumFractionDigits: 2 })}</td>
+                  <td style={{padding:'0.85rem 0.9rem', fontWeight:700, color:'var(--success)'}}>{a.nbv.toLocaleString(undefined, { maximumFractionDigits: 2 })}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
+
+        {totalDepPages > 1 && (
+          <div style={{display:'flex', justifyContent:'center', alignItems:'center', gap:'0.75rem', marginTop:'1.25rem', flexWrap:'wrap'}}>
+            <button className="btn btn-ghost" style={{border:'1px solid var(--border)'}} disabled={currentDepPage <= 1} onClick={() => setDepPage(p => Math.max(1, p - 1))}>السابق</button>
+            <span style={{fontSize:'0.85rem', color:'var(--text-muted)'}}>صفحة <strong>{currentDepPage}</strong> من <strong>{totalDepPages}</strong></span>
+            <button className="btn btn-ghost" style={{border:'1px solid var(--border)'}} disabled={currentDepPage >= totalDepPages} onClick={() => setDepPage(p => Math.min(totalDepPages, p + 1))}>التالي</button>
+          </div>
+        )}
       </div>
     );
   };
@@ -3814,7 +3987,7 @@ const renderDepreciation = () => {
             </div>
             <div>
               <div style={{color:'var(--text-muted)', fontSize:'0.8rem'}}>القيمة الرأسمالية للعهد</div>
-              <div style={{fontSize:'1.5rem', fontWeight:800, color:'#10b981'}}>{totalCustodyValue.toLocaleString()} <span style={{fontSize:'0.75rem', fontWeight:400}}>ر.س</span></div>
+              <div style={{fontSize:'1.5rem', fontWeight:800, color:'#10b981'}}>{totalCustodyValue.toLocaleString(undefined, { maximumFractionDigits: 2 })} <span style={{fontSize:'0.75rem', fontWeight:400, whiteSpace:'nowrap'}}>ر.س</span></div>
             </div>
           </div>
         </div>
@@ -3843,6 +4016,7 @@ const renderDepreciation = () => {
             const empAssets = custodyMap[emp];
             const totalValue = empAssets.reduce((s, a) => s + (Number(a.cost) || 0), 0);
             const isUnassigned = emp === 'أصول بدون عهدة مسندة';
+            const isGeneralBucket = isUnassigned || emp === 'أصول الجمعية العامة';
             return (
               <div 
                 key={emp} 
@@ -3900,7 +4074,7 @@ const renderDepreciation = () => {
                 </div>
 
                 {/* Handover Receipt & Clearance Certificate Actions */}
-                {!isUnassigned && (
+                {!isGeneralBucket && (
                   <div style={{marginTop:'auto', display:'flex', gap:'0.5rem', paddingTop:'0.5rem', borderTop:'1px solid var(--border)'}}>
                     <button 
                       className="btn btn-ghost" 
@@ -4216,29 +4390,6 @@ const renderDepreciation = () => {
   );
 
   const renderSettings = () => {
-
-
-    const handleSaveLookups = async (e) => {
-      e.preventDefault();
-      const fd = new FormData(e.target);
-      const parseList = (str) => str.split(',').map(s => s.trim()).filter(s => s);
-      
-      const newLookups = {
-        categories: parseList(fd.get('lk_categories')),
-        departments: parseList(fd.get('lk_departments')),
-        locations: parseList(fd.get('lk_locations')),
-        suppliers: parseList(fd.get('lk_suppliers')),
-        status: parseList(fd.get('lk_status'))
-      };
-
-      const { error } = await supabase.from('system_settings').update({ lookups: newLookups }).eq('id', systemSettings?.id);
-      if(error) showToast('❌ حدث خطأ أثناء حفظ القوائم المنسدلة');
-      else {
-        setSystemLookups(newLookups);
-        showToast('✅ تم تحديث مسميات وخيارات القوائم بنجاح!');
-      }
-    };
-
     const handleSaveSettings = async (e) => {
       e.preventDefault();
       const fd = new FormData(e.target);
@@ -4252,6 +4403,10 @@ const renderDepreciation = () => {
       };
       
 
+      const nextSettings = { ...systemSettings, ...updates };
+      setSystemSettings(nextSettings);
+      try { localStorage.setItem('traouf_system_settings', JSON.stringify(nextSettings)); } catch { /* ignore storage error */ }
+
       const parseList = (str) => str.split(',').map(s => s.trim()).filter(s => s);
       const newLookups = {
         categories: parseList(fd.get('lk_categories') || ''),
@@ -4260,16 +4415,20 @@ const renderDepreciation = () => {
         suppliers: parseList(fd.get('lk_suppliers') || ''),
         status: parseList(fd.get('lk_status') || '')
       };
+      setSystemLookups(newLookups);
       
-      const { error: lkErr } = await supabase.from('system_settings').update({ lookups: newLookups }).eq('id', systemSettings?.id);
-      if(!lkErr) setSystemLookups(newLookups);
+      if (systemSettings?.id) {
+        const { error: lkErr } = await supabase.from('system_settings').update({ lookups: newLookups }).eq('id', systemSettings.id);
+        if (lkErr) console.warn('Lookups update failed:', lkErr.message);
 
-      const { error } = await supabase.from('system_settings').update(updates).eq('id', systemSettings?.id);
-      if(error) showToast('❌ حدث خطأ أثناء حفظ الإعدادات');
-      else {
-        showToast('✅ تم حفظ إعدادات المنشأة بنجاح!');
+        const { error } = await supabase.from('system_settings').update(updates).eq('id', systemSettings.id);
+        if (error) {
+          showToast('⚠️ تم الحفظ محلياً وتعذرت المزامنة مع الخادم');
+          return;
+        }
         fetchInitialData();
       }
+      showToast('✅ تم حفظ إعدادات المنشأة بنجاح!');
     };
 
     return (
@@ -4397,7 +4556,7 @@ const renderDepreciation = () => {
              <label style={{display:'block', marginBottom:'0.5rem', fontWeight:600, fontSize:'0.9rem'}}>مفتاح الـ API (اختياري)</label>
              <input type="password" placeholder="أدخل مفتاح الـ API الخاص بك هنا إن وجد..." style={{width:'100%', padding:'0.75rem', borderRadius:'8px', border:'1px solid var(--border)', background:'transparent', color:'var(--text)'}} value={aiApiKey} onChange={e => { setAiApiKey(e.target.value); localStorage.setItem('aiApiKey', e.target.value); }} />
              <div style={{fontSize:'0.75rem', color:'var(--text-muted)', marginTop:'0.5rem'}}>
-                تم دمج مفتاح مشفر مسبقاً، لا تحتاج لإدخال مفتاح جديد إلا إذا أردت استخدام حسابك الخاص.
+                اختياري — أدخل مفتاح API الخاص بك لاستخدام حسابك المباشر، أو اتركه فارغاً لاستخدام الإعداد الافتراضي للمنصة.
              </div>
            </div>
            
@@ -4639,7 +4798,6 @@ const renderDepreciation = () => {
     const outOfStock = warehouseItems.filter(i => i.qty === 0).length;
 
     const pendingRequests = warehouseRequests.filter(r => r.status === 'بانتظار الموافقة');
-    const approvedRequests = warehouseRequests.filter(r => r.status === 'معتمد ومصروف');
 
     const stageCount = (stage) => warehouseItems.filter(i => i.stage === stage || i.radar_stage === stage).length;
 
@@ -4661,9 +4819,9 @@ const renderDepreciation = () => {
             <div style={{fontSize:'1.8rem', fontWeight:900}}>{totalQty.toLocaleString()}</div>
             <div style={{fontSize:'0.75rem', opacity:0.85}}>إجمالي الوحدات</div>
           </div>
-          <div style={{textAlign:'center', background:'rgba(255,255,255,0.1)', padding:'0.6rem 1.25rem', borderRadius:'12px'}}>
-            <div style={{fontSize:'1.8rem', fontWeight:900, color:'#34d399'}}>{totalValue.toLocaleString()} <span style={{fontSize:'0.8rem'}}>ر.س</span></div>
-            <div style={{fontSize:'0.75rem', opacity:0.85}}>القيمة الإجمالية للمخزون</div>
+          <div style={{textAlign:'center', background:'rgba(255,255,255,0.16)', padding:'0.6rem 1.25rem', borderRadius:'12px'}}>
+            <div style={{fontSize:'1.8rem', fontWeight:900, color:'#ffffff'}}>{totalValue.toLocaleString()} <span style={{fontSize:'0.8rem', opacity:0.9}}>ر.س</span></div>
+            <div style={{fontSize:'0.75rem', opacity:0.9}}>القيمة الإجمالية للمخزون</div>
           </div>
         </div>
       </div>
@@ -4787,7 +4945,7 @@ const renderDepreciation = () => {
               قائمة الأصناف المتاحة في المستودعات
             </div>
             <div style={{display:'flex', gap:'0.4rem', flexWrap:'wrap'}}>
-              {['الكل', 'متاح', 'محجوز', 'صيانة', 'نفاد', 'تالف'].map(f => (
+              {['الكل', 'متاح', 'منخفض', 'محجوز', 'صيانة', 'نفاد', 'تالف'].map(f => (
                 <button 
                   key={f} 
                   onClick={() => setWarehouseFilter(f)} 
@@ -4800,7 +4958,7 @@ const renderDepreciation = () => {
             </div>
           </div>
 
-          <div className="table-wrapper" style={{borderRadius:'16px', overflow:'hidden', border:'1px solid var(--border)'}}>
+          <div className="table-wrapper" style={{borderRadius:'16px', overflowX:'auto', border:'1px solid var(--border)', marginBottom:'4rem'}}>
             <table>
               <thead style={{borderBottom:'2px solid var(--border)', background:'var(--thead-bg, #f8fafc)'}}>
                 <tr>
@@ -4817,7 +4975,7 @@ const renderDepreciation = () => {
               </thead>
               <tbody>
                 {filteredItems.map((item, idx) => {
-                  const statusColors = { 'متاح': '#10b981', 'محجوز': '#3b82f6', 'صيانة': '#f59e0b', 'نفاد': '#ef4444', 'تالف': '#6b7280' };
+                  const statusColors = { 'متاح': '#10b981', 'منخفض': '#f59e0b', 'محجوز': '#3b82f6', 'صيانة': '#f59e0b', 'نفاد': '#ef4444', 'تالف': '#6b7280' };
                   return (
                   <tr key={item.id} style={{borderBottom:'1px solid var(--border)', background: idx % 2 === 0 ? 'transparent' : 'rgba(241, 245, 249, 0.3)'}}>
                     <td style={{padding:'0.85rem 1rem', fontWeight:700, color:'var(--brand-teal)', fontFamily:'monospace'}}>{item.sku}</td>
@@ -5080,9 +5238,9 @@ const renderDepreciation = () => {
                   pointHoverRadius: 8,
                   borderWidth: 2,
                 }]
-              }} options={{ responsive: true, maintainAspectRatio: false, scales: { r: { beginAtZero: true, ticks: { stepSize: 1 } } }, plugins: { legend: { display: false } } }} />
+              }} options={getChartOptions({ scales: { r: { beginAtZero: true, ticks: { stepSize: 1 } } }, plugins: { legend: { display: false } } })} />
             </div>
-            <div style={{marginTop:'1rem', background:'linear-gradient(to right, #f0fdf4, #ffffff)', padding:'1rem', borderRadius:'12px', fontSize:'0.82rem', color:'#166534', border:'1px solid #bbf7d0'}}>
+            <div style={{marginTop:'1rem', background: isDarkTheme ? 'rgba(16, 185, 129, 0.12)' : 'linear-gradient(to right, #f0fdf4, #ffffff)', padding:'1rem', borderRadius:'12px', fontSize:'0.82rem', color: isDarkTheme ? '#6ee7b7' : '#166534', border: isDarkTheme ? '1px solid rgba(16, 185, 129, 0.3)' : '1px solid #bbf7d0'}}>
               <Sparkles size={14} style={{marginLeft:'0.4rem'}} />
               <strong>تحليل وتوصيات RADAR:</strong> تتبع دقيق لدورة حياة الصنف من لحظة الشراء والاستلام في المستودع وحتى التخصيص والنشر ثم الإحلال والاستبعاد النهائي.
             </div>
@@ -5092,11 +5250,13 @@ const renderDepreciation = () => {
 
       {/* TAB 4: VISUAL RACKS MAP (WMS 4.0) */}
       {warehouseActiveTab === 'map' && (
-        <WarehouseRackMap
-          warehouseItems={warehouseItems}
-          onSelectRackItem={(item) => setViewWarehouse(item)}
-          onRequestIssue={(item) => setIssueModalItem(item)}
-        />
+        <Suspense fallback={<div className="card" style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-muted)' }}>جاري تحميل خريطة الرفوف...</div>}>
+          <WarehouseRackMap
+            warehouseItems={warehouseItems}
+            onSelectRackItem={(item) => setViewWarehouse(item)}
+            onRequestIssue={(item) => setIssueModalItem(item)}
+          />
+        </Suspense>
       )}
 
     </div>
@@ -5182,7 +5342,15 @@ const renderDepreciation = () => {
 
   return (
     <div className="app-container">
-      <aside className="sidebar">
+      <div className={`sidebar-backdrop ${mobileMenuOpen ? 'open' : ''}`} onClick={() => setMobileMenuOpen(false)} />
+      <aside
+        className={`sidebar ${mobileMenuOpen ? 'open' : ''}`}
+        onClick={(e) => {
+          if (mobileMenuOpen && e.target.closest('.nav-item')) {
+            setMobileMenuOpen(false);
+          }
+        }}
+      >
         {/* Logo */}
         <div className="logo-area">
           <img src={`${import.meta.env.BASE_URL}logo.png`} alt="تراؤف" />
@@ -5310,80 +5478,101 @@ const renderDepreciation = () => {
         </div>
       </aside>
 
-      <main className="main-content">
+      <main className="main-content" ref={mainContentRef}>
         <header className="top-bar">
-          <div style={{display:'flex', alignItems:'center', gap:'1rem'}}>
+          <div style={{display:'flex', alignItems:'center', gap:'0.6rem', minWidth:0}}>
+            <button
+              type="button"
+              className="btn btn-ghost mobile-menu-btn"
+              onClick={() => setMobileMenuOpen(v => !v)}
+              aria-label="القائمة"
+              style={{padding:'0.45rem', border:'1px solid var(--border)', borderRadius:'10px'}}
+            >
+              <Menu size={20} />
+            </button>
             <div 
               style={{
                 display:'flex', 
                 background:'var(--thead-bg)', 
-                padding:'0.45rem 1rem', 
-                borderRadius:'20px', 
-                gap:'0.6rem', 
+                padding:'0.4rem 0.75rem', 
+                borderRadius:'16px', 
+                gap:'0.5rem', 
                 alignItems:'center',
                 cursor:'pointer',
                 border:'1px solid var(--border)',
-                transition:'all 0.2s ease'
+                transition:'all 0.2s ease',
+                maxWidth:'240px',
+                minWidth:0
               }}
               onClick={() => setShowCommandPalette(true)}
               title="اضغط للبحث الذكي الشامل (Ctrl + K)"
             >
-              <Search size={16} color="var(--brand-teal)" />
-              <span style={{fontSize:'0.85rem', color:'var(--text-muted)', width:'220px'}}>
-                بحث ذكي شامل في النظام...
+              <Search size={15} color="var(--brand-teal)" style={{flexShrink:0}} />
+              <span style={{fontSize:'0.8rem', color:'var(--text-muted)', whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis'}}>
+                بحث ذكي...
               </span>
               <kbd style={{
                 background:'var(--card-bg)', 
                 border:'1px solid var(--border)', 
-                borderRadius:'6px', 
-                padding:'2px 7px', 
-                fontSize:'0.7rem', 
+                borderRadius:'5px', 
+                padding:'1px 5px', 
+                fontSize:'0.65rem', 
                 fontWeight:700, 
                 color:'var(--brand-teal)',
-                boxShadow:'0 1px 2px rgba(0,0,0,0.05)'
+                whiteSpace:'nowrap',
+                flexShrink:0
               }}>
-                Ctrl + K
+                Ctrl+K
               </kbd>
             </div>
           </div>
-          <div style={{display:'flex', alignItems:'center', gap:'1.5rem', position:'relative'}}>
-            <div style={{position:'relative', cursor:'pointer'}} onClick={() => setShowNotifications(!showNotifications)}>
-              <Bell size={20} color="var(--text-muted)" />
-              {notifications.length > 0 && <span style={{position:'absolute', top:'-6px', right:'-6px', background:'#ef4444', color:'white', borderRadius:'50%', fontSize:'0.6rem', width:'16px', height:'16px', display:'flex', alignItems:'center', justifyContent:'center', fontWeight:700}}>{notifications.length}</span>}
+          <div style={{display:'flex', alignItems:'center', gap:'0.5rem', flexWrap:'wrap', justifyContent:'flex-end'}}>
+            <div ref={notifRef} style={{position:'relative', display:'inline-flex', alignItems:'center'}}>
+              <button
+                type="button"
+                className="btn btn-ghost"
+                onClick={() => setShowNotifications(v => !v)}
+                aria-label="الإشعارات"
+                style={{position:'relative', padding:'0.35rem 0.5rem', borderRadius:'10px', border:'1px solid var(--border)', background:'var(--thead-bg)'}}
+              >
+                <Bell size={17} color="var(--text-muted)" />
+                {notifications.length > 0 && <span style={{position:'absolute', top:'-5px', right:'-5px', background:'#ef4444', color:'white', borderRadius:'50%', fontSize:'0.6rem', width:'16px', height:'16px', display:'flex', alignItems:'center', justifyContent:'center', fontWeight:700}}>{notifications.length}</span>}
+              </button>
+              {showNotifications && (
+                <div style={{position:'absolute', top:'calc(100% + 10px)', right:0, left:'auto', width:'320px', maxWidth:'88vw', maxHeight:'380px', overflowY:'auto', background:'var(--modal-bg)', color:'var(--text)', border:'1px solid var(--border)', borderRadius:'14px', boxShadow:'0 16px 35px -5px rgba(0,0,0,0.35)', zIndex:1200, padding:'1rem'}}>
+                  <div style={{fontWeight:800, marginBottom:'0.6rem', display:'flex', justifyContent:'space-between', alignItems:'center'}}>
+                    <span>الإشعارات ({notifications.length})</span>
+                    <button type="button" className="btn btn-ghost" style={{padding:'2px 6px', fontSize:'0.75rem'}} onClick={() => setShowNotifications(false)}><X size={14} /></button>
+                  </div>
+                  {notifications.length === 0 && <div style={{color:'var(--text-muted)', fontSize:'0.85rem'}}>لا توجد إشعارات جديدة.</div>}
+                  {notifications.map((n, i) => (
+                    <div key={i} onClick={() => { n.action(); setShowNotifications(false); }} style={{padding:'0.6rem', borderRadius:'8px', cursor:'pointer', fontSize:'0.82rem', borderBottom:'1px solid var(--border)'}}>{n.text}</div>
+                  ))}
+                </div>
+              )}
             </div>
-            {showNotifications && (
-              <div style={{position:'absolute', top:'2.2rem', left:0, width:'340px', background:'var(--card-bg)', border:'1px solid var(--border)', borderRadius:'12px', boxShadow:'0 10px 25px -5px rgba(0,0,0,0.25)', zIndex:500, padding:'1rem'}}>
-                <div style={{fontWeight:800, marginBottom:'0.75rem'}}>الإشعارات ({notifications.length})</div>
-                {notifications.length === 0 && <div style={{color:'var(--text-muted)', fontSize:'0.85rem'}}>لا توجد إشعارات.</div>}
-                {notifications.map((n, i) => (
-                  <div key={i} onClick={() => { n.action(); setShowNotifications(false); }} style={{padding:'0.6rem', borderRadius:'8px', cursor:'pointer', fontSize:'0.82rem', borderBottom:'1px solid var(--border)'}}>{n.text}</div>
-                ))}
-              </div>
-            )}
-            <div style={{height:'30px', width:'1px', background:'var(--border)'}}></div>
             
             {/* Currency Switcher */}
-            <div style={{display:'flex', alignItems:'center', gap:'0.4rem', background:'var(--thead-bg)', padding:'3px 10px', borderRadius:'10px', border:'1px solid var(--border)'}} title="تغيير عملة العرض وفق معايير IAS 21">
-              <span style={{fontSize:'0.75rem', color:'var(--text-muted)'}}>العملة:</span>
+            <div style={{display:'flex', alignItems:'center', gap:'0.25rem', background:'var(--thead-bg)', padding:'3px 7px', borderRadius:'9px', border:'1px solid var(--border)'}} title="تغيير عملة العرض وفق معايير IAS 21">
               <select 
                 value={currency} 
                 onChange={e => {
                   setCurrency(e.target.value);
                   const curr = currencyConfig[e.target.value];
-                  showToast(`💱 تم التحويل إلى عملة ${curr.name} (${curr.symbol})`);
+                  showToast(`تم التحويل إلى عملة ${curr.name} (${curr.symbol})`);
                 }}
-                style={{border:'none', background:'transparent', fontSize:'0.82rem', fontWeight:800, color:'var(--brand-teal)', cursor:'pointer', outline:'none'}}
+                style={{border:'none', background:'transparent', fontSize:'0.78rem', fontWeight:800, color:'var(--brand-teal)', cursor:'pointer', outline:'none'}}
               >
-                <option value="SAR">🇸🇦 ر.س (SAR)</option>
-                <option value="USD">🇺🇸 $ (USD)</option>
-                <option value="EUR">🇪🇺 € (EUR)</option>
-                <option value="AED">🇦🇪 د.إ (AED)</option>
+                <option value="SAR">ر.س SAR</option>
+                <option value="USD">$ USD</option>
+                <option value="EUR">€ EUR</option>
+                <option value="AED">د.إ AED</option>
               </select>
             </div>
 
             {/* Fiscal Year */}
-            <div style={{display:'flex', alignItems:'center', gap:'0.4rem', cursor:'pointer'}}>
-              <select value={fiscalYear} onChange={e => { setFiscalYear(e.target.value); showToast(`📅 تم التحويل إلى السنة المالية ${e.target.value}`); }} style={{border:'none', background:'transparent', fontSize:'0.85rem', fontWeight:700, color:'var(--text)', cursor:'pointer', outline:'none'}}>
+            <div style={{display:'flex', alignItems:'center', background:'var(--thead-bg)', padding:'3px 6px', borderRadius:'9px', border:'1px solid var(--border)'}}>
+              <select value={fiscalYear} onChange={e => { setFiscalYear(e.target.value); showToast(`تم التحويل إلى السنة المالية ${e.target.value}`); }} style={{border:'none', background:'transparent', fontSize:'0.78rem', fontWeight:700, color:'var(--text)', cursor:'pointer', outline:'none'}}>
                 {['2026', '2025', '2024', '2023'].map(y => <option key={y} value={y}>{y}</option>)}
               </select>
             </div>
@@ -5396,20 +5585,16 @@ const renderDepreciation = () => {
                 border: view === 'ai-studio' ? '1px solid #10b981' : '1px solid rgba(13, 148, 136, 0.45)',
                 background: view === 'ai-studio' ? 'linear-gradient(135deg, var(--brand-teal), #8b5cf6)' : 'rgba(13, 148, 136, 0.12)',
                 color: view === 'ai-studio' ? 'white' : 'var(--brand-teal)',
-                fontSize: '0.8rem',
+                fontSize: '0.76rem',
                 fontWeight: 800,
-                padding: '0.35rem 0.85rem',
-                borderRadius: '10px',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.4rem',
-                boxShadow: view === 'ai-studio' ? '0 0 15px rgba(13, 148, 136, 0.5)' : 'none',
-                transition: 'all 0.2s ease'
+                padding: '0.32rem 0.65rem',
+                borderRadius: '9px',
+                whiteSpace: 'nowrap'
               }}
               title="فتح استوديو الذكاء الاصطناعي وتخصيص اللهجة السعودية"
               onClick={() => { sfx.playClick(); setView('ai-studio'); }}
             >
-              <BrainCircuit size={15} /> استوديو الذكاء الاصطناعي ✨
+              <BrainCircuit size={14} /> استوديو AI
             </button>
 
             {/* Scenario Simulator Button */}
@@ -5419,19 +5604,17 @@ const renderDepreciation = () => {
               style={{
                 border: '1px solid rgba(79, 70, 229, 0.3)',
                 background: 'rgba(79, 70, 229, 0.08)',
-                color: '#4f46e5',
-                fontSize: '0.8rem',
+                color: isDarkTheme ? '#a5b4fc' : '#4f46e5',
+                fontSize: '0.76rem',
                 fontWeight: 700,
-                padding: '0.35rem 0.8rem',
-                borderRadius: '10px',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.35rem'
+                padding: '0.32rem 0.65rem',
+                borderRadius: '9px',
+                whiteSpace: 'nowrap'
               }}
               title="مختبر محاكاة الأثر المالي والاستثماري"
               onClick={() => { sfx.playClick(); setShowScenarioModal(true); }}
             >
-              <Sparkles size={14} /> محاكي السيناريوهات
+              <Sparkles size={13} /> محاكي
             </button>
 
             {/* Restore Real Data Button */}
@@ -5442,14 +5625,11 @@ const renderDepreciation = () => {
                 border: '1px solid rgba(16, 185, 129, 0.5)',
                 background: 'rgba(16, 185, 129, 0.12)',
                 color: '#10b981',
-                fontSize: '0.8rem',
+                fontSize: '0.76rem',
                 fontWeight: 800,
-                padding: '0.35rem 0.85rem',
-                borderRadius: '10px',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.35rem',
-                boxShadow: '0 2px 6px rgba(16, 185, 129, 0.15)'
+                padding: '0.32rem 0.65rem',
+                borderRadius: '9px',
+                whiteSpace: 'nowrap'
               }}
               title="استعادة كافة البيانات الرسمية لجمعية تراؤف وحذف أي بيانات مدخلة أو تجريبية"
               onClick={() => {
@@ -5463,7 +5643,7 @@ const renderDepreciation = () => {
                 });
               }}
             >
-              <RefreshCw size={14} /> استعادة البيانات الحقيقية
+              <RefreshCw size={13} /> استعادة
             </button>
 
             {/* Live Camera Scanner Button */}
@@ -5474,18 +5654,16 @@ const renderDepreciation = () => {
                 border: '1px solid rgba(0, 165, 155, 0.4)',
                 background: 'rgba(0, 165, 155, 0.1)',
                 color: 'var(--brand-teal)',
-                fontSize: '0.8rem',
+                fontSize: '0.76rem',
                 fontWeight: 700,
-                padding: '0.35rem 0.8rem',
-                borderRadius: '10px',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.35rem'
+                padding: '0.32rem 0.65rem',
+                borderRadius: '9px',
+                whiteSpace: 'nowrap'
               }}
               title="الماسح الميداني الذكي بالكاميرا المباشرة"
               onClick={() => { sfx.playClick(); setShowScanner(true); }}
             >
-              <QrCode size={14} /> ماسح الكاميرا
+              <QrCode size={13} /> الماسح
             </button>
 
             {/* Theme Selector (Light / Dark / Neon Glass) */}
@@ -5494,22 +5672,23 @@ const renderDepreciation = () => {
               alignItems: 'center',
               background: 'var(--thead-bg)',
               border: '1px solid var(--border)',
-              borderRadius: '10px',
-              padding: '2px 4px',
+              borderRadius: '9px',
+              padding: '2px 3px',
               gap: '2px'
             }}>
               <button
                 type="button"
-                onClick={() => { sfx.playClick(); setCurrentTheme('light'); showToast('☀️ تم تفعيل النمط الفاتح التنفيذي'); }}
+                onClick={() => { sfx.playClick(); setCurrentTheme('light'); showToast('تم تفعيل النمط الفاتح التنفيذي'); }}
                 style={{
                   background: currentTheme === 'light' ? 'var(--card-bg)' : 'transparent',
                   color: currentTheme === 'light' ? '#f59e0b' : 'var(--text-muted)',
                   border: 'none',
-                  borderRadius: '7px',
-                  padding: '3px 8px',
-                  fontSize: '0.74rem',
+                  borderRadius: '6px',
+                  padding: '2px 6px',
+                  fontSize: '0.72rem',
                   fontWeight: 700,
-                  cursor: 'pointer'
+                  cursor: 'pointer',
+                  whiteSpace: 'nowrap'
                 }}
                 title="النمط الفاتح التنفيذي"
               >
@@ -5517,33 +5696,35 @@ const renderDepreciation = () => {
               </button>
               <button
                 type="button"
-                onClick={() => { sfx.playClick(); setCurrentTheme('dark-mode'); showToast('🌙 تم تفعيل نمط الفضاء السيبراني'); }}
+                onClick={() => { sfx.playClick(); setCurrentTheme('dark-mode'); showToast('تم تفعيل النمط الليلي'); }}
                 style={{
                   background: currentTheme === 'dark-mode' ? 'var(--card-bg)' : 'transparent',
                   color: currentTheme === 'dark-mode' ? '#38bdf8' : 'var(--text-muted)',
                   border: 'none',
-                  borderRadius: '7px',
-                  padding: '3px 8px',
-                  fontSize: '0.74rem',
+                  borderRadius: '6px',
+                  padding: '2px 6px',
+                  fontSize: '0.72rem',
                   fontWeight: 700,
-                  cursor: 'pointer'
+                  cursor: 'pointer',
+                  whiteSpace: 'nowrap'
                 }}
-                title="النمط الليلي الفضائي"
+                title="النمط الليلي"
               >
                 🌙 ليلي
               </button>
               <button
                 type="button"
-                onClick={() => { sfx.playClick(); setCurrentTheme('neon-glass'); showToast('🔮 تم تفعيل نمط الزجاج السيبراني (Neon Glass)'); }}
+                onClick={() => { sfx.playClick(); setCurrentTheme('neon-glass'); showToast('تم تفعيل نمط الزجاج السيبراني'); }}
                 style={{
                   background: currentTheme === 'neon-glass' ? 'linear-gradient(135deg, rgba(6, 182, 212, 0.3), rgba(139, 92, 246, 0.3))' : 'transparent',
                   color: currentTheme === 'neon-glass' ? '#2dd4bf' : 'var(--text-muted)',
                   border: currentTheme === 'neon-glass' ? '1px solid rgba(45, 212, 191, 0.4)' : 'none',
-                  borderRadius: '7px',
-                  padding: '3px 8px',
-                  fontSize: '0.74rem',
+                  borderRadius: '6px',
+                  padding: '2px 6px',
+                  fontSize: '0.72rem',
                   fontWeight: 800,
-                  cursor: 'pointer'
+                  cursor: 'pointer',
+                  whiteSpace: 'nowrap'
                 }}
                 title="نمط الزجاج السيبراني المتطور"
               >
@@ -5557,23 +5738,22 @@ const renderDepreciation = () => {
               onClick={() => {
                 const newState = sfx.toggleSound();
                 setSoundEnabled(newState);
-                showToast(newState ? '🔊 تم تفعيل المؤثرات الصوتية التفاعلية' : '🔇 تم كتم المؤثرات الصوتية');
+                showToast(newState ? 'تم تفعيل المؤثرات الصوتية التفاعلية' : 'تم كتم المؤثرات الصوتية');
               }}
               style={{
                 background: soundEnabled ? 'rgba(16, 185, 129, 0.1)' : 'var(--thead-bg)',
                 border: `1px solid ${soundEnabled ? 'rgba(16, 185, 129, 0.3)' : 'var(--border)'}`,
                 color: soundEnabled ? '#10b981' : 'var(--text-muted)',
-                borderRadius: '10px',
-                padding: '0.35rem 0.65rem',
-                fontSize: '0.8rem',
+                borderRadius: '9px',
+                padding: '0.32rem 0.55rem',
+                fontSize: '0.78rem',
                 cursor: 'pointer',
                 display: 'flex',
-                alignItems: 'center',
-                gap: '0.3rem'
+                alignItems: 'center'
               }}
               title={soundEnabled ? 'المؤثرات الصوتية مفعلة (اضغط للكتم)' : 'المؤثرات الصوتية مكتومة (اضغط للتفعيل)'}
             >
-              {soundEnabled ? <Volume2 size={15} /> : <VolumeX size={15} />}
+              {soundEnabled ? <Volume2 size={14} /> : <VolumeX size={14} />}
             </button>
 
             {/* Quick Logout / Persona Switcher */}
@@ -5584,11 +5764,12 @@ const renderDepreciation = () => {
                 background: 'rgba(239, 68, 68, 0.08)',
                 border: '1px solid rgba(239, 68, 68, 0.25)',
                 color: '#ef4444',
-                borderRadius: '10px',
-                padding: '0.35rem 0.75rem',
-                fontSize: '0.78rem',
+                borderRadius: '9px',
+                padding: '0.32rem 0.65rem',
+                fontSize: '0.74rem',
                 fontWeight: 700,
-                cursor: 'pointer'
+                cursor: 'pointer',
+                whiteSpace: 'nowrap'
               }}
               title="تسجيل الخروج أو التبديل لدور وظيفي آخر"
             >
@@ -5621,65 +5802,71 @@ const renderDepreciation = () => {
 
       
       {selectedAsset && (
-        <AssetDigitalTwinModal
-          asset={selectedAsset}
-          onClose={() => setSelectedAsset(null)}
-          onPrintBarcode={(asset) => {
-            setBarcodeModalItem(asset);
-            setBarcodeModalType('asset');
-          }}
-          onTransfer={(asset) => {
-            setSelectedAsset(null);
-            setView('transfers');
-          }}
-          onDisposal={(asset) => {
-            setDisposalModal(asset);
-            setSelectedAsset(null);
-          }}
-          currencySymbol={currentCurrency.symbol}
-          currencyRate={currentCurrency.rate}
-        />
+        <Suspense fallback={null}>
+          <AssetDigitalTwinModal
+            asset={selectedAsset}
+            onClose={() => setSelectedAsset(null)}
+            onPrintBarcode={(asset) => {
+              setBarcodeModalItem(asset);
+              setBarcodeModalType('asset');
+            }}
+            onTransfer={() => {
+              setSelectedAsset(null);
+              setView('transfers');
+            }}
+            onDisposal={(asset) => {
+              setDisposalModal(asset);
+              setSelectedAsset(null);
+            }}
+            currencySymbol={currentCurrency.symbol}
+            currencyRate={currentCurrency.rate}
+          />
+        </Suspense>
       )}
 
       {/* Live LiDAR / Camera Barcode Scanner Modal */}
-      <LiveBarcodeScannerModal
-        isOpen={showScanner}
-        onClose={() => setShowScanner(false)}
-        assets={assets}
-        warehouseItems={warehouseItems}
-        onSelectAsset={(a) => {
-          const today = new Date().toISOString().split('T')[0];
-          setAssets(prev => prev.map(item => item.id === a.id ? { ...item, lastInventory: today } : item));
-          setViewAsset({ ...a, lastInventory: today });
-          showToast(`✅ تم مسح وتحديد الأصل (${a.name}) وتحديث تاريخ الجرد اللحظي!`);
-          setView('register');
-        }}
-        onSelectWarehouse={(w) => {
-          setViewWarehouse(w);
-          showToast(`📦 تم مسح وتحديد الصنف المخزني (${w.name}) في الموقع ${w.location}`);
-          setView('warehouse');
-        }}
-      />
+      <Suspense fallback={null}>
+        <LiveBarcodeScannerModal
+          isOpen={showScanner}
+          onClose={() => setShowScanner(false)}
+          assets={assets}
+          warehouseItems={warehouseItems}
+          onSelectAsset={(a) => {
+            const today = new Date().toISOString().split('T')[0];
+            setAssets(prev => prev.map(item => item.id === a.id ? { ...item, lastInventory: today } : item));
+            setViewAsset({ ...a, lastInventory: today });
+            showToast(`✅ تم مسح وتحديد الأصل (${a.name}) وتحديث تاريخ الجرد اللحظي!`);
+            setView('register');
+          }}
+          onSelectWarehouse={(w) => {
+            setViewWarehouse(w);
+            showToast(`📦 تم مسح وتحديد الصنف المخزني (${w.name}) في الموقع ${w.location}`);
+            setView('warehouse');
+          }}
+        />
+      </Suspense>
 
       {/* Custody Org Tree Modal */}
-      <CustodyOrgTreeModal
-        isOpen={showCustodyOrgTree}
-        onClose={() => setShowCustodyOrgTree(false)}
-        assets={assets}
-        employees={employeesList}
-        onSelectAsset={(a) => {
-          setViewAsset(a);
-        }}
-        onPrintClearance={(emp) => {
-          setSelectedEmployee({
-            name: emp.name,
-            assets: emp.assets,
-            totalValue: emp.totalValue
-          });
-          setBarcodeModalType('clearance');
-          setBarcodeModalItem(emp.assets[0] || {});
-        }}
-      />
+      <Suspense fallback={null}>
+        <CustodyOrgTreeModal
+          isOpen={showCustodyOrgTree}
+          onClose={() => setShowCustodyOrgTree(false)}
+          assets={assets}
+          employees={employeesList}
+          onSelectAsset={(a) => {
+            setViewAsset(a);
+          }}
+          onPrintClearance={(emp) => {
+            setSelectedEmployee({
+              name: emp.name,
+              assets: emp.assets,
+              totalValue: emp.totalValue
+            });
+            setBarcodeModalType('clearance');
+            setBarcodeModalItem(emp.assets[0] || {});
+          }}
+        />
+      </Suspense>
 
       {viewAsset && (() => {
         const a = accountingEngine.find(x => x.id === viewAsset.id) || viewAsset;
@@ -5807,12 +5994,14 @@ const renderDepreciation = () => {
       )}
 
       {barcodeModalItem && (
-        <BarcodePrintModal 
-          item={barcodeModalItem} 
-          type={barcodeModalType} 
-          onClose={() => setBarcodeModalItem(null)} 
-          employee={selectedEmployee} 
-        />
+        <Suspense fallback={null}>
+          <BarcodePrintModal 
+            item={barcodeModalItem} 
+            type={barcodeModalType} 
+            onClose={() => setBarcodeModalItem(null)} 
+            employee={selectedEmployee} 
+          />
+        </Suspense>
       )}
 
       {toastMessage && (
@@ -5822,17 +6011,17 @@ const renderDepreciation = () => {
       )}
 
       <button 
-        style={{position:'fixed', bottom:'2rem', left:'2rem', background:'linear-gradient(135deg, var(--brand-teal), var(--brand-green))', color:'white', width:'60px', height:'60px', borderRadius:'50%', display:'flex', alignItems:'center', justifyContent:'center', boxShadow:'var(--shadow-accent)', zIndex:99998, border:'none', cursor:'pointer', transition:'transform 0.2s'}}
+        style={{position:'fixed', bottom:'2rem', left:'2rem', background:'linear-gradient(135deg, var(--brand-teal), var(--brand-green))', color:'white', width:'56px', height:'56px', borderRadius:'50%', display:'flex', alignItems:'center', justifyContent:'center', boxShadow:'var(--shadow-accent)', zIndex:900, border:'none', cursor:'pointer', transition:'transform 0.2s'}}
         onClick={() => setIsChatOpen(true)}
         onMouseEnter={e => e.currentTarget.style.transform = 'scale(1.1)'}
         onMouseLeave={e => e.currentTarget.style.transform = 'scale(1)'}
         title={`المساعد الذكي (${aiName || 'تراؤف AI'})`}
       >
-        <span style={{fontSize:'1.8rem', lineHeight:1}}>{aiIcon || '🤖'}</span>
+        <span style={{fontSize:'1.7rem', lineHeight:1}}>{aiIcon || '🤖'}</span>
       </button>
 
       {isChatOpen && (
-        <div style={{position:'fixed', bottom:'5rem', left:'2rem', width:'420px', maxWidth:'calc(100vw - 2.5rem)', height:'620px', maxHeight:'calc(100vh - 6.5rem)', background:'var(--card-bg)', borderRadius:'24px', boxShadow:'0 25px 50px -12px rgba(0,0,0,0.3)', zIndex:99999, display:'flex', flexDirection:'column', border:'1px solid var(--border)', overflow:'hidden', animation:'slideUp 0.3s ease-out'}}>
+        <div style={{position:'fixed', bottom:'5rem', left:'2rem', width:'420px', maxWidth:'calc(100vw - 2.5rem)', height:'620px', maxHeight:'calc(100vh - 6.5rem)', background:'var(--modal-bg)', borderRadius:'24px', boxShadow:'0 25px 50px -12px rgba(0,0,0,0.4)', zIndex:950, display:'flex', flexDirection:'column', border:'1px solid var(--border)', overflow:'hidden', animation:'slideUp 0.3s ease-out'}}>
           {/* AI Header - Manafez Brand */}
           <div style={{background:'linear-gradient(135deg, var(--brand-teal) 0%, var(--brand-green) 100%)', color:'white', padding:'1.5rem', display:'flex', justifyContent:'space-between', alignItems:'center'}}>
             <div style={{display:'flex', alignItems:'center', gap:'0.75rem'}}>
@@ -6315,10 +6504,12 @@ const renderDepreciation = () => {
 
       {/* PRINT MODAL: OFFICIAL MATERIAL ISSUE VOUCHER */}
       {selectedVoucher && (
-        <MaterialIssuePrintModal 
-          request={selectedVoucher} 
-          onClose={() => setSelectedVoucher(null)} 
-        />
+        <Suspense fallback={null}>
+          <MaterialIssuePrintModal 
+            request={selectedVoucher} 
+            onClose={() => setSelectedVoucher(null)} 
+          />
+        </Suspense>
       )}
 
       {qrModalAsset && (
@@ -6807,12 +6998,16 @@ const renderDepreciation = () => {
         }}
       />
       {/* مختبر محاكاة الأثر المالي والاستثماري */}
-      <FinancialScenarioSimulatorModal
-        isOpen={showScenarioModal}
-        onClose={() => setShowScenarioModal(false)}
-        totals={totals}
-        currencySymbol={currentCurrency.symbol}
-      />
+      {showScenarioModal && (
+        <Suspense fallback={null}>
+          <FinancialScenarioSimulatorModal
+            isOpen={showScenarioModal}
+            onClose={() => setShowScenarioModal(false)}
+            totals={totals}
+            currencySymbol={currentCurrency.symbol}
+          />
+        </Suspense>
+      )}
     </div>
   );
 };

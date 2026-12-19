@@ -23,6 +23,7 @@
   --bg-sidebar: linear-gradient(180deg, #ffffff 0%, #f8fbfc 100%);
   --bg-main: #f7f9fb;
   --card-bg: #ffffff;
+  --modal-bg: #ffffff;
   --card-hover: #fafcfe;
   --thead-bg: #f1f6f9;
 
@@ -54,6 +55,7 @@ body.dark-mode {
   --bg-main: #0b1120;
   --bg-sidebar: linear-gradient(180deg, #0f172a 0%, #0b1120 100%);
   --card-bg: #131d31;
+  --modal-bg: #131d31;
   --card-hover: #1e293b;
   --text: #f1f5f9;
   --text-main: #f1f5f9;
@@ -72,6 +74,7 @@ body.neon-glass {
   --bg-main: #070913;
   --bg-sidebar: linear-gradient(180deg, rgba(15, 23, 42, 0.95) 0%, rgba(10, 15, 30, 0.98) 100%);
   --card-bg: rgba(22, 28, 45, 0.75);
+  --modal-bg: #0f172a;
   --card-hover: rgba(30, 41, 69, 0.9);
   --text: #ffffff;
   --text-main: #ffffff;
@@ -110,9 +113,43 @@ body {
 }
 
 /* Scrollbar */
-::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+body.dark-mode ::-webkit-scrollbar-thumb,
+body.neon-glass ::-webkit-scrollbar-thumb { background: #334155; }
+
+/* Stat Cards */
+.stat-card {
+  background: var(--card-bg);
+  border-radius: var(--radius);
+  padding: 1.5rem;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+  transition: box-shadow 0.3s, transform 0.2s;
+}
+.stat-card:hover {
+  box-shadow: var(--shadow);
+}
+.stat-title {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+.stat-value {
+  font-size: 1.65rem;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.spin {
+  animation: spin 1s linear infinite;
+}
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
 
 /* Shared Classes */
 .card {
