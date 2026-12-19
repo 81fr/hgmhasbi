@@ -1733,17 +1733,6 @@ const App = () => {
     }), { cost: 0, dep: 0, nbv: 0 });
   }, [accountingEngine]);
 
-  const autonomousSnapshot = useMemo(() => {
-    return runAutonomousAgents({
-      assets,
-      warehouseItems,
-      journals,
-      transfers,
-      employees: employeesList,
-      fiscalYear
-    });
-  }, [assets, warehouseItems, journals, transfers, employeesList, fiscalYear]);
-
   const chartData = {
     labels: accountingEngine.slice(0, 8).map(a => a.name.substring(0, 15)),
     datasets: chartMode === 'hist' ? [
@@ -4243,6 +4232,17 @@ const renderDepreciation = () => {
       localStorage.setItem('traouf_employees', JSON.stringify(employeesList));
     } catch(e) {}
   }, [employeesList]);
+
+  const autonomousSnapshot = useMemo(() => {
+    return runAutonomousAgents({
+      assets,
+      warehouseItems,
+      journals,
+      transfers,
+      employees: employeesList,
+      fiscalYear
+    });
+  }, [assets, warehouseItems, journals, transfers, employeesList, fiscalYear]);
 
   const [employeeModal, setEmployeeModal] = useState(null);
   const [loadingEmployees, setLoadingEmployees] = useState(false);
