@@ -12,6 +12,7 @@
     "deploy": "gh-pages -d dist"
   },
   "dependencies": {
+    "@mintplex-labs/piper-tts-web": "^1.0.5",
     "@supabase/supabase-js": "^2.117.2",
     "chart.js": "^4.4.0",
     "easy-speech": "^2.4.0",

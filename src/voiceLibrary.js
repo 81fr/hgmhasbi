@@ -272,13 +272,94 @@ export function getAvailableVoices() {
   }
 }
 
-/** اختيار أفضل صوت عربي طبيعي في المتصفح — تم حظره نهائياً للقضاء التام والنهائي على صوت الرجل الآلي والمحافظة على الأصوات البشرية المسجلة فقط */
-export function pickBestBrowserVoice(_voiceId = 'fahad') {
-  // منع قاطع لأي محرك صوتي داخلي للمتصفح لتفادي أي نبرة ميكانيكية أو صوت رجل آلي
-  return null;
+/** كتالوج مكتبات الصوت المجانية مفتوحة المصدر من GitHub */
+export const OPEN_SOURCE_TTS_CATALOG = [
+  {
+    id: 'piper-tts-web',
+    name: 'Piper TTS Web (WASM / ONNX)',
+    repo: 'Mintplex-Labs/piper-tts-web',
+    url: 'https://github.com/Mintplex-Labs/piper-tts-web',
+    badge: 'مدمج ويعمل الآن',
+    arabic: 'نموذج عربي عصبي (ar_JO-kareem-medium)',
+    desc: 'يعمل مجاناً 100% داخل أي متصفح (Chrome / Firefox / Edge / Safari) بدون مفتاح API مع حفظ النموذج في كاش المتصفح.'
+  },
+  {
+    id: 'sherpa-onnx',
+    name: 'Sherpa-ONNX (WASM Offline)',
+    repo: 'k2-fsa/sherpa-onnx',
+    url: 'https://github.com/k2-fsa/sherpa-onnx',
+    badge: 'مفتوح المصدر',
+    arabic: 'يدعم نماذج Piper العربية محلياً',
+    desc: 'منظومة كلام شاملة تعمل دون إنترنت عبر WebAssembly.'
+  },
+  {
+    id: 'nabra-tts',
+    name: 'Nabra TTS (Arabic Kokoro)',
+    repo: 'Oddadmix/nabra-tts',
+    url: 'https://github.com/Oddadmix/nabra-tts',
+    badge: 'متخصص بالعربية',
+    arabic: 'نموذج Nabra-7M خفيف مخصص للعربية',
+    desc: 'مشروع عربي مفتوح المصدر خفيف الحجم للويب.'
+  },
+  {
+    id: 'edge-tts-universal',
+    name: 'Edge TTS Universal',
+    repo: 'travisvn/edge-tts-universal',
+    url: 'https://github.com/travisvn/edge-tts-universal',
+    badge: 'أصوات مايكروسوفت',
+    arabic: 'ar-SA-HamedNeural / ar-SA-ZariyahNeural',
+    desc: 'واجهة مفتوحة المصدر لأصوات مايكروسوفت السعودية العصبية (تعمل عبر خادم وسيط أو أصلياً داخل متصفح Edge).'
+  },
+  {
+    id: 'easy-speech',
+    name: 'EasySpeech 2.x',
+    repo: 'jankapunkt/easy-speech',
+    url: 'https://github.com/jankapunkt/easy-speech',
+    badge: 'مدمج ويعمل الآن',
+    arabic: 'تصفية ذكية لأصوات Natural Online فقط',
+    desc: 'مكتبة إدارة أصوات المتصفح مع حظر كامل للأصوات الآلية المحلية.'
+  }
+];
+
+const EDGE_ARABIC_VOICE_HINTS = {
+  fahad: ['hamed', 'fahed', 'shakir', 'hamdan'],
+  sultan: ['hamdan', 'moaz', 'hamed', 'fahed'],
+  salman: ['abdullah', 'bassel', 'hamed', 'hamdan'],
+  majed: ['moaz', 'shakir', 'hamed', 'fahed'],
+  hamed: ['hamed', 'fahed', 'bassel', 'shakir'],
+  noura: ['zariyah', 'noura', 'fatima', 'salma'],
+  sara: ['fatima', 'salma', 'zariyah', 'noura'],
+  lulwa: ['noura', 'laila', 'zariyah', 'amal'],
+  aisha: ['aysha', 'rana', 'zariyah', 'fatima'],
+  reem: ['amal', 'sana', 'zariyah', 'noura']
+};
+
+/** اختيار أفضل صوت عربي عصبي سحابي (Natural/Online/Neural) — مع حظر تام للأصوات الآلية المحلية (SAPI5 / Naayf) */
+export function pickBestBrowserVoice(voiceId = 'fahad') {
+  if (typeof window === 'undefined' || !window.speechSynthesis) return null;
+  const list = (EasySpeech.voices && EasySpeech.voices().length ? EasySpeech.voices() : window.speechSynthesis.getVoices()) || [];
+  const naturalArabic = list.filter(v => {
+    const lang = (v.lang || '').toLowerCase();
+    const name = (v.name || '').toLowerCase();
+    const isArabic = lang.startsWith('ar');
+    const isNatural = name.includes('natural') || name.includes('online') || name.includes('neural');
+    const isRobotic = name.includes('naayf') || name.includes('espeak') || name.includes('compact');
+    return isArabic && isNatural && !isRobotic;
+  });
+  if (!naturalArabic.length) return null;
+
+  const hints = EDGE_ARABIC_VOICE_HINTS[voiceId] || EDGE_ARABIC_VOICE_HINTS.fahad;
+  for (const h of hints) {
+    const match = naturalArabic.find(v => (v.name || '').toLowerCase().includes(h));
+    if (match) return match;
+  }
+
+  // Prefer Saudi Arabic (ar-SA) Natural voice as fallback
+  const saVoice = naturalArabic.find(v => (v.lang || '').toLowerCase().startsWith('ar-sa'));
+  return saVoice || naturalArabic[0];
 }
 
-/** التحدث باستخدام مكتبة EasySpeech المتقدمة — مع ضمان عدم استخدام أي صوت آلي ميكانيكي */
+/** التحدث باستخدام مكتبة EasySpeech لأصوات Natural/Online السحابية فقط (صفر روبوت) */
 export async function speakEasySpeech(text, { voiceId = 'fahad', rate = 1.0, onStart, onEnd } = {}) {
   await initVoiceLibrary();
   stopAllSpeech();
@@ -288,13 +369,12 @@ export async function speakEasySpeech(text, { voiceId = 'fahad', rate = 1.0, onS
 
   const targetVoice = pickBestBrowserVoice(voiceId);
   if (!targetVoice) {
-    // لا يتوفر صوت طبيعي، نتجنب الصوت الآلي ونُرجع فشلاً للتحول للبديل البشري الاستوديو
     throw new Error('No natural neural browser voice available');
   }
 
   const mod = PERSONA_MODULATION[voiceId] || { pitch: 1.0, rate: 1.0 };
-  const effectiveRate = Math.max(0.7, Math.min(1.4, (rate || 1.0) * mod.rate));
-  const effectivePitch = Math.max(0.6, Math.min(1.6, mod.pitch));
+  const effectiveRate = Math.max(0.75, Math.min(1.35, (rate || 1.0) * mod.rate));
+  const effectivePitch = Math.max(0.7, Math.min(1.35, mod.pitch));
 
   try {
     if (onStart) onStart();
@@ -312,4 +392,69 @@ export async function speakEasySpeech(text, { voiceId = 'fahad', rate = 1.0, onS
     if (onEnd) onEnd();
     throw err;
   }
+}
+
+/** تحويل النص إلى كلام مجاناً داخل المتصفح عبر محرك GitHub المفتوح المصدر (@mintplex-labs/piper-tts-web) */
+export const PIPER_ARABIC_VOICE_ID = 'ar_JO-kareem-medium';
+
+export async function synthesizePiperWasm(text, { onProgress } = {}) {
+  const clean = cleanTextForSpeech(text);
+  if (!clean) throw new Error('النص فارغ');
+
+  const piper = await import('@mintplex-labs/piper-tts-web');
+  const stored = typeof piper.stored === 'function' ? await piper.stored().catch(() => []) : [];
+  if (!stored.includes(PIPER_ARABIC_VOICE_ID) && typeof piper.download === 'function') {
+    await piper.download(PIPER_ARABIC_VOICE_ID, (progress) => {
+      if (onProgress && progress?.total) {
+        const pct = Math.min(100, Math.round((progress.loaded * 100) / progress.total));
+        onProgress(pct, 'downloading');
+      }
+    });
+  }
+  if (onProgress) onProgress(100, 'synthesizing');
+  const wavBlob = await piper.predict({
+    text: clean.slice(0, 600),
+    voiceId: PIPER_ARABIC_VOICE_ID
+  });
+  return wavBlob;
+}
+
+export async function speakPiperWasm(text, { rate = 1.0, onProgress, onStart, onEnd } = {}) {
+  stopAllSpeech();
+  const blob = await synthesizePiperWasm(text, { onProgress });
+  const url = URL.createObjectURL(blob);
+  return new Promise((resolve, reject) => {
+    try {
+      const audio = new Audio(url);
+      currentAudioElement = audio;
+      audio.playbackRate = Math.max(0.75, Math.min(1.4, rate || 1.0));
+      if (onStart) onStart();
+      const cleanup = () => {
+        if (currentAudioElement === audio) currentAudioElement = null;
+        try { URL.revokeObjectURL(url); } catch { /* ignore */ }
+      };
+      audio.onended = () => {
+        cleanup();
+        if (onEnd) onEnd();
+        resolve(true);
+      };
+      audio.onerror = (err) => {
+        cleanup();
+        if (onEnd) onEnd();
+        reject(err);
+      };
+      const p = audio.play();
+      if (p !== undefined) {
+        p.catch((err) => {
+          cleanup();
+          if (onEnd) onEnd();
+          reject(err);
+        });
+      }
+    } catch (err) {
+      try { URL.revokeObjectURL(url); } catch { /* ignore */ }
+      if (onEnd) onEnd();
+      reject(err);
+    }
+  });
 }

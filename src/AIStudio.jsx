@@ -9,13 +9,35 @@ import {
 import {
   loadAIConfig, saveAIConfig, resetAIConfig, DIALECTS, CHAT_MODELS,
   VOICES, LENGTHS, TOOL_DEFS, NAV_PAGES, getUsageStats, clearUsageLog,
-  dialectScore, DEFAULT_CONFIG, buildFullSystemPrompt, saudiGreeting
+  dialectScore, DEFAULT_CONFIG, buildFullSystemPrompt, saudiGreeting,
+  ASSISTANT_PRESETS, buildPresetConfig
 } from './aiConfig.js';
 import { AIService, GROQ_MODELS, detectBrowserAudioEngine } from './aiService.js';
-import { playPersonaStudio, playDialectStudio, STUDIO_PERSONAS, STUDIO_DIALECTS } from './voiceLibrary.js';
+import {
+  playPersonaStudio, playDialectStudio, OPEN_SOURCE_TTS_CATALOG,
+  stopAllSpeech, PIPER_ARABIC_VOICE_ID
+} from './voiceLibrary.js';
 import { sfx } from './audioEffects.js';
 
-const AVATAR_ICONS = ['🤖', '🧠', '✨', '💬', '⚡', '💼', '🇸🇦', '🎯'];
+const AVATAR_ICONS = ['🤖', '🧠', '✨', '💬', '⚡', '💼', '🇸🇦', '🎯', '👔', '🏛️', '📦', '📚', '🛡️'];
+const BUILTIN_REGULATIONS = [
+  {
+    title: 'لائحة إدارة الأصول الثابتة وحساب الإهلاك (القسط الثابت SL) - جمعية تراؤف',
+    text: 'تُحسب تكلفة الأصول الثابتة بالقيمة التاريخية وتُهلك بطريقة القسط الثابت باستثناء الأراضي التي لا تُهلك. صافي القيمة الدفترية يساوي التكلفة التاريخية مطروحاً منها مجمع الإهلاك.'
+  },
+  {
+    title: 'دليل تسليم واسترداد العهد الميدانية وشهادات إخلاء الطرف',
+    text: 'تُسند جميع العهد الميدانية رسمياً للموظفين مع طباعة سند تسليم واستلام معتمد، ولا يُصدر إخلاء طرف للموظف إلا بعد مطابقة وتسليم كافة العهد المسجلة في ذمته.'
+  },
+  {
+    title: 'دليل إدارة المخزون والمستودع وحدود الطلب الدنيا (RADAR)',
+    text: 'يُدار المستودع وفق دورة رادار الخماسية: الاستلام، التخصيص، النشر، المراجعة، والإحلال. عند وصول أي صنف إلى الحد الأدنى يتم تنبيه أمين المستودع لإعادة الطلب فوراً.'
+  },
+  {
+    title: 'معايير المحاسبة الدولية للقطاع غير الربحي (IFRS / SOCPA)',
+    text: 'تخضع كافة قيود اليومية لمبدأ القيد المزدوج المتوازن بحيث يتساوى إجمالي المدين مع إجمالي الدائن، وتُعتمد القيود من الإدارة المالية قبل الترحيل النهائي.'
+  }
+];
 
 export default function AIStudio({
   aiName: _aiName, setAiName,
@@ -28,13 +50,28 @@ export default function AIStudio({
   onNavigate, showToast
 }) {
   const [config, setConfig] = useState(() => loadAIConfig());
-  const [activeTab, setActiveTab] = useState('dialect');
+  const [activeTab, setActiveTab] = useState(() => {
+    try { return localStorage.getItem('traouf_ai_studio_tab') || 'dialect'; } catch { return 'dialect'; }
+  });
   const [saveStatus, setSaveStatus] = useState('');
+  const [autoSaveLabel, setAutoSaveLabel] = useState('محفوظ تلقائياً ✓');
   const [audioTesting, setAudioTesting] = useState(false);
+  const [autoTuneOnVoice, setAutoTuneOnVoice] = useState(() => {
+    try { return localStorage.getItem('traouf_auto_tune_voice') !== 'false'; } catch { return true; }
+  });
+  const [speakingKey, setSpeakingKey] = useState('');
+  const [ttsInput, setTtsInput] = useState('أهلاً بكم في جمعية تراؤف لرعاية الأيتام. جميع الأصول والعهد واللوائح التنظيمية محدثة وجاهزة للمراجعة.');
+  const [ttsProgress, setTtsProgress] = useState(null);
+  const [ttsDownloading, setTtsDownloading] = useState(false);
+  const [newDocTitle, setNewDocTitle] = useState('');
+  const [newDocContent, setNewDocContent] = useState('');
+  const [expandedDocId, setExpandedDocId] = useState(null);
   const [previewInput, setPreviewInput] = useState('');
-  const [previewHistory, setPreviewHistory] = useState([
-    { role: 'assistant', content: 'يا هلا ومسهلا! أنا مستشارك الذكي بجمعية تراؤف. آمرني، وش تبي تعرف عن الأصول والعهد والمستودع اليوم؟ 😊' }
-  ]);
+  const [previewHistory, setPreviewHistory] = useState(() => {
+    const initialCfg = loadAIConfig();
+    const greet = initialCfg.appearance?.greeting || 'يا هلا ومسهلا! أنا مستشارك الذكي بجمعية تراؤف. آمرني، وش تبي تعرف عن الأصول والعهد والمستودع اليوم؟';
+    return [{ role: 'assistant', content: greet }];
+  });
   const [isPreviewTyping, setIsPreviewTyping] = useState(false);
   const [lastMeta, setLastMeta] = useState(null);
   const [usageStats, setUsageStats] = useState(() => getUsageStats());
@@ -47,10 +84,30 @@ export default function AIStudio({
 
   const chatScrollRef = useRef(null);
   const fileUploadRef = useRef(null);
+  const selfSavingRef = useRef(false);
+
+  const updateConfig = (updater) => {
+    setConfig(prev => {
+      const next = typeof updater === 'function' ? updater(prev) : updater;
+      selfSavingRef.current = true;
+      saveAIConfig(next);
+      setTimeout(() => { selfSavingRef.current = false; }, 0);
+      if (setAiName && next.name) setAiName(next.name);
+      if (setAiIcon && next.appearance?.icon) setAiIcon(next.appearance.icon);
+      if (setAiProvider && next.provider) setAiProvider(next.provider);
+      setAutoSaveLabel('تم الحفظ تلقائياً ✓');
+      return next;
+    });
+  };
+
+  useEffect(() => {
+    try { localStorage.setItem('traouf_ai_studio_tab', activeTab); } catch { /* ignore */ }
+  }, [activeTab]);
 
   // Sync state if config changes externally
   useEffect(() => {
     const handleCfgChange = () => {
+      if (selfSavingRef.current) return;
       const updated = loadAIConfig();
       setConfig(updated);
       setUsageStats(getUsageStats());
@@ -69,6 +126,122 @@ export default function AIStudio({
       window.removeEventListener('traouf-voice-engine-change', handleEngineChange);
     };
   }, []);
+
+  const handleStopAllVoice = () => {
+    stopAllSpeech();
+    setSpeakingKey('');
+    setAudioTesting(false);
+    setTtsProgress(null);
+  };
+
+  /** قراءة أي نص فعلي صوتياً (قاعدة معرفة / لوائح / تعليمات / رد محادثة / أداة TTS) */
+  const handleSpeakExactText = async (text, key = 'custom', opts = {}) => {
+    const content = String(text || '').trim();
+    if (!content) {
+      if (showToast) showToast('⚠️ لا يوجد نص لقراءته صوتياً.');
+      return;
+    }
+    if (speakingKey === key) {
+      handleStopAllVoice();
+      return;
+    }
+    sfx.playClick();
+    setSpeakingKey(key);
+    setTtsProgress(null);
+    try {
+      const ai = new AIService(null, config.provider || 'groq', { config });
+      const res = ai.speak(content, {
+        exactText: true,
+        voiceId: opts.voiceId || config.voice?.voiceId || 'fahad',
+        engine: opts.engine || config.voice?.engine || 'auto',
+        rate: config.voice?.rate || 0.96,
+        onProgress: (pct, stage) => {
+          setTtsProgress({ pct, stage });
+        }
+      });
+      await res.done;
+      if (res.engine) setActiveVoiceEngine(res.engine);
+    } catch (e) {
+      console.warn('Exact text speech error:', e);
+      if (showToast) showToast('⚠️ تعذرت القراءة الصوتية للنص حالياً.');
+    } finally {
+      setSpeakingKey(prev => (prev === key ? '' : prev));
+      setTtsProgress(null);
+    }
+  };
+
+  /** تحميل النص المحول إلى ملف صوتي مجاناً */
+  const handleDownloadTTSAudio = async () => {
+    if (!ttsInput.trim()) {
+      if (showToast) showToast('⚠️ اكتب نصاً عربياً أولاً لتحويله وتحميله.');
+      return;
+    }
+    sfx.playClick();
+    setTtsDownloading(true);
+    setTtsProgress(null);
+    try {
+      const ai = new AIService(null, config.provider || 'groq', { config });
+      const { blob, filename, engine } = await ai.synthesizeDownloadableAudio(ttsInput, {
+        voiceId: config.voice?.voiceId || 'fahad',
+        engine: config.voice?.engine || 'auto',
+        onProgress: (pct, stage) => setTtsProgress({ pct, stage })
+      });
+      setActiveVoiceEngine(engine);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      if (showToast) showToast(`✅ تم توليد الملف الصوتي وتحميله بنجاح (${filename})`);
+    } catch (err) {
+      console.error('Download TTS error:', err);
+      if (showToast) showToast('❌ تعذر توليد الملف الصوتي: ' + (err.message || 'حاول محركاً آخر'));
+    } finally {
+      setTtsDownloading(false);
+      setTtsProgress(null);
+    }
+  };
+
+  /** اختيار مساعد جاهز مع ضبط تلقائي كامل لجميع إعداداته ومنع الأخطاء */
+  const handleSelectAssistantPreset = (presetId, playIntro = true) => {
+    const preset = ASSISTANT_PRESETS[presetId];
+    if (!preset) return;
+    sfx.playSuccess();
+    const liveData = { assets, employees, warehouseItems, journals, transfers };
+    let nextCfg;
+    setConfig(prev => {
+      nextCfg = buildPresetConfig(prev, presetId);
+      selfSavingRef.current = true;
+      saveAIConfig(nextCfg);
+      setTimeout(() => { selfSavingRef.current = false; }, 0);
+      return nextCfg;
+    });
+    if (nextCfg) {
+      if (setAiName) {
+        setAiName(nextCfg.name);
+        localStorage.setItem('aiName', nextCfg.name);
+      }
+      if (setAiIcon) {
+        setAiIcon(nextCfg.appearance?.icon || '🤖');
+        localStorage.setItem('aiIcon', nextCfg.appearance?.icon || '🤖');
+      }
+      const prompt = buildFullSystemPrompt(nextCfg, liveData, 'ai-studio');
+      if (setAiSystemPrompt) {
+        setAiSystemPrompt(prompt);
+        localStorage.setItem('aiSystemPrompt', prompt);
+      }
+      const dialectObj = DIALECTS[nextCfg.dialect] || DIALECTS.white;
+      const welcomeMsg = preset.greeting || `${saudiGreeting(nextCfg)}! تم تفعيل «${nextCfg.name}» بلهجة ${dialectObj.label}.`;
+      setPreviewHistory([{ role: 'assistant', content: welcomeMsg }]);
+      if (setChatMessages) setChatMessages([{ role: 'bot', text: welcomeMsg }]);
+      setAutoSaveLabel(`تم ضبط وحفظ «${preset.name}» تلقائياً ✓`);
+      if (showToast) showToast(`✨ تم الضبط التلقائي الكامل للمساعد «${preset.name}» (${dialectObj.label})`);
+      if (playIntro) handleTestPersonaVoice(preset.voiceId);
+    }
+  };
 
   const handleSaveAndPublish = () => {
     sfx.playSuccess();
@@ -241,6 +414,9 @@ export default function AIStudio({
         dialect: dialectScore(response.content)
       });
       setUsageStats(getUsageStats());
+      if (config.voice?.enabled && response.content) {
+        handleSpeakExactText(response.content, `pg_${Date.now()}`);
+      }
     } catch (err) {
       setPreviewHistory(prev => [
         ...prev,
@@ -254,22 +430,57 @@ export default function AIStudio({
     }
   };
 
-  // Knowledge base document upload
-  const handleFileUpload = (e) => {
+  // Knowledge base document upload — reads REAL text from files
+  const handleFileUpload = async (e) => {
     const files = Array.from(e.target.files || []);
     if (!files.length) return;
     sfx.playClick();
 
-    const newDocs = files.map(file => ({
-      id: 'doc_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7),
-      title: file.name,
-      size: `${Math.max(1, Math.round(file.size / 1024))} KB`,
-      type: file.name.split('.').pop()?.toUpperCase() || 'DOCUMENT',
-      uploadedAt: new Date().toLocaleDateString('ar-SA-u-nu-latn'),
-      content: `لائحة معتمدة: ${file.name}. تم إدراجها ضمن المراجع الرسمية لجمعية تراؤف.`
-    }));
+    const extractTextFromFile = async (file) => {
+      const ext = (file.name.split('.').pop() || '').toLowerCase();
+      try {
+        if (['txt', 'md', 'csv', 'json', 'log'].includes(ext)) {
+          const txt = await file.text();
+          return txt.slice(0, 12000).trim() || `ملف فارغ: ${file.name}`;
+        }
+        if (['xlsx', 'xls'].includes(ext)) {
+          const XLSX = await import('xlsx');
+          const buf = await file.arrayBuffer();
+          const wb = XLSX.read(buf, { type: 'array' });
+          const lines = [];
+          wb.SheetNames.slice(0, 3).forEach(sheetName => {
+            const ws = wb.Sheets[sheetName];
+            const csv = XLSX.utils.sheet_to_csv(ws);
+            if (csv.trim()) lines.push(`--- ورقة: ${sheetName} ---\n${csv}`);
+          });
+          return lines.join('\n').slice(0, 12000).trim() || `جدول Excel: ${file.name}`;
+        }
+        // PDF / DOC / DOCX fallback: try UTF-8 readable text extraction
+        const raw = await file.text();
+        const arabicChunks = raw.match(/[\u0600-\u06FF0-9\s.,:;()\-/]{12,}/g);
+        if (arabicChunks && arabicChunks.join(' ').trim().length > 40) {
+          return arabicChunks.join(' ').replace(/\s+/g, ' ').slice(0, 10000).trim();
+        }
+        return `مستند مرفق: ${file.name} (${ext.toUpperCase()}). لقراءة أدق لمحتوى ملفات ${ext.toUpperCase()} المضغوطة، يُنصح بلصق النص الكامل في زر التعديل أو في نموذج الإضافة النصية أدناه.`;
+      } catch {
+        return `مستند مرفق: ${file.name}. تعذرت القراءة التلقائية؛ يمكنك تعديل النص ولصق المحتوى مباشرة.`;
+      }
+    };
 
-    setConfig(prev => ({
+    const newDocs = [];
+    for (const file of files) {
+      const content = await extractTextFromFile(file);
+      newDocs.push({
+        id: 'doc_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7),
+        title: file.name,
+        size: `${Math.max(1, Math.round(file.size / 1024))} KB`,
+        type: file.name.split('.').pop()?.toUpperCase() || 'DOCUMENT',
+        uploadedAt: new Date().toLocaleDateString('ar-SA-u-nu-latn'),
+        content
+      });
+    }
+
+    updateConfig(prev => ({
       ...prev,
       knowledge: {
         ...prev.knowledge,
@@ -277,13 +488,51 @@ export default function AIStudio({
       }
     }));
 
-    if (showToast) showToast(`✅ تم إرفاق ${files.length} ملف بنجاح في قاعدة المعرفة`);
+    if (showToast) showToast(`✅ تم قراءة وإرفاق ${files.length} ملف بنجاح وحفظه في قاعدة المعرفة`);
     if (fileUploadRef.current) fileUploadRef.current.value = '';
+  };
+
+  const handleAddCustomDoc = () => {
+    if (!newDocTitle.trim() || !newDocContent.trim()) {
+      if (showToast) showToast('⚠️ يرجى كتابة عنوان اللائحة ومحتواها الكامل');
+      return;
+    }
+    sfx.playSuccess();
+    const doc = {
+      id: 'doc_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7),
+      title: newDocTitle.trim(),
+      size: `${newDocContent.trim().length} حرف`,
+      type: 'TEXT',
+      uploadedAt: new Date().toLocaleDateString('ar-SA-u-nu-latn'),
+      content: newDocContent.trim()
+    };
+    updateConfig(prev => ({
+      ...prev,
+      knowledge: {
+        ...prev.knowledge,
+        docs: [...(prev.knowledge?.docs || []), doc]
+      }
+    }));
+    setNewDocTitle('');
+    setNewDocContent('');
+    if (showToast) showToast('✅ تم حفظ اللائحة في قاعدة المعرفة تلقائياً وسيقرؤها المساعد فوراً');
+  };
+
+  const handleUpdateDocContent = (docId, newContent) => {
+    updateConfig(prev => ({
+      ...prev,
+      knowledge: {
+        ...prev.knowledge,
+        docs: (prev.knowledge?.docs || []).map(d =>
+          d.id === docId ? { ...d, content: newContent, size: `${newContent.length} حرف` } : d
+        )
+      }
+    }));
   };
 
   const handleRemoveDoc = (docId) => {
     sfx.playClick();
-    setConfig(prev => ({
+    updateConfig(prev => ({
       ...prev,
       knowledge: {
         ...prev.knowledge,
@@ -300,7 +549,7 @@ export default function AIStudio({
       return;
     }
     sfx.playClick();
-    setConfig(prev => ({
+    updateConfig(prev => ({
       ...prev,
       knowledge: {
         ...prev.knowledge,
@@ -309,12 +558,12 @@ export default function AIStudio({
     }));
     setNewFaqQ('');
     setNewFaqA('');
-    if (showToast) showToast('✅ تم إضافة السؤال المعتمد إلى قاعدة المعرفة');
+    if (showToast) showToast('✅ تم إضافة السؤال المعتمد وحفظه تلقائياً في قاعدة المعرفة');
   };
 
   const handleRemoveFaq = (index) => {
     sfx.playClick();
-    setConfig(prev => ({
+    updateConfig(prev => ({
       ...prev,
       knowledge: {
         ...prev.knowledge,
@@ -328,14 +577,14 @@ export default function AIStudio({
     sfx.playClick();
     const all = {};
     TOOL_DEFS.forEach(t => { all[t.name] = true; });
-    setConfig(prev => ({ ...prev, tools: all }));
+    updateConfig(prev => ({ ...prev, tools: all }));
   };
 
   const handleDeselectAllTools = () => {
     sfx.playClick();
     const none = {};
     TOOL_DEFS.forEach(t => { none[t.name] = false; });
-    setConfig(prev => ({ ...prev, tools: none }));
+    updateConfig(prev => ({ ...prev, tools: none }));
   };
 
   // Clear usage stats
@@ -408,7 +657,18 @@ export default function AIStudio({
                 padding: '0.2rem 0.6rem',
                 borderRadius: '20px'
               }}>
-                V5.5 • لهجة سعودية تفاعلية
+                V6.0 • لهجة سعودية + TTS مجاني
+              </span>
+              <span style={{
+                background: 'rgba(16, 185, 129, 0.14)',
+                color: '#10b981',
+                border: '1px solid rgba(16, 185, 129, 0.35)',
+                fontSize: '0.72rem',
+                fontWeight: 700,
+                padding: '0.2rem 0.65rem',
+                borderRadius: '20px'
+              }}>
+                {autoSaveLabel}
               </span>
             </div>
             <p style={{ color: 'var(--text-muted)', margin: '0.35rem 0 0', fontSize: '0.9rem' }}>
@@ -550,6 +810,62 @@ export default function AIStudio({
                 </p>
               </div>
 
+              {/* 1-Click Auto-Configured Assistant Presets */}
+              <div style={{
+                background: 'linear-gradient(135deg, rgba(0, 165, 155, 0.1) 0%, rgba(139, 92, 246, 0.08) 100%)',
+                border: '1px solid rgba(0, 165, 155, 0.35)',
+                borderRadius: '16px',
+                padding: '1.25rem'
+              }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.9rem' }}>
+                  <div>
+                    <h4 style={{ margin: 0, fontSize: '1.02rem', fontWeight: 800, color: 'var(--text)', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                      <Sparkles size={18} color="var(--brand-teal)" /> اختر المساعد الجاهز (ضبط تلقائي ذكي بدون أخطاء)
+                    </h4>
+                    <p style={{ margin: '0.2rem 0 0', fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+                      بنقرة واحدة يُضبط الاسم، الدور، اللهجة، الصوت، السرعة، درجة الدقة، التعليمات، والأسئلة السريعة تلقائياً مع الحفاظ على قاعدة المعرفة.
+                    </p>
+                  </div>
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.75rem' }}>
+                  {Object.values(ASSISTANT_PRESETS).map(preset => {
+                    const isSelected = (config.presetId || '') === preset.id || config.name === preset.name;
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        onClick={() => handleSelectAssistantPreset(preset.id, true)}
+                        style={{
+                          textAlign: 'right',
+                          padding: '0.9rem',
+                          borderRadius: '12px',
+                          border: isSelected ? `2px solid ${preset.accent}` : '1px solid var(--border)',
+                          background: isSelected ? `${preset.accent}18` : 'var(--card-bg)',
+                          color: 'var(--text)',
+                          cursor: 'pointer',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '0.35rem',
+                          transition: 'all 0.2s ease'
+                        }}
+                      >
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
+                          <span style={{ fontSize: '1.3rem' }}>{preset.icon}</span>
+                          <span style={{ fontSize: '0.66rem', fontWeight: 800, padding: '2px 7px', borderRadius: '10px', background: `${preset.accent}22`, color: preset.accent }}>
+                            {preset.badge}
+                          </span>
+                        </div>
+                        <div style={{ fontWeight: 800, fontSize: '0.95rem' }}>{preset.name}</div>
+                        <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)', lineHeight: 1.4 }}>{preset.specialty}</div>
+                        <div style={{ fontSize: '0.68rem', color: 'var(--brand-teal)', fontWeight: 700, marginTop: '0.15rem' }}>
+                          {DIALECTS[preset.dialect]?.label} • دقة {Math.round((1 - preset.temperature) * 100)}%
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
               {/* Avatar Icon Picker */}
               <div>
                 <label style={{ display: 'block', fontSize: '0.9rem', fontWeight: 800, marginBottom: '0.6rem' }}>
@@ -564,7 +880,7 @@ export default function AIStudio({
                         type="button"
                         onClick={() => {
                           sfx.playClick();
-                          setConfig(prev => ({
+                          updateConfig(prev => ({
                             ...prev,
                             appearance: { ...prev.appearance, icon }
                           }));
@@ -602,9 +918,9 @@ export default function AIStudio({
                       key={key}
                       onClick={() => {
                         sfx.playClick();
-                        setConfig(prev => ({ ...prev, dialect: key }));
+                        updateConfig(prev => ({ ...prev, dialect: key }));
                         handleTestDialect(key);
-                        if (showToast) showToast(`تم تفعيل نطق لهجة: ${d.label} ${d.emoji}`);
+                        if (showToast) showToast(`تم تفعيل وحفظ لهجة: ${d.label} ${d.emoji}`);
                       }}
                       style={{
                         padding: '1.25rem',
@@ -670,7 +986,7 @@ export default function AIStudio({
                     value={config.name || 'تراؤف AI'}
                     onChange={e => {
                       const val = e.target.value;
-                      setConfig(prev => ({ ...prev, name: val }));
+                      updateConfig(prev => ({ ...prev, name: val }));
                       if (setAiName) setAiName(val);
                     }}
                     style={{ width: '100%', padding: '0.65rem 0.9rem', borderRadius: '10px', border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text)', fontSize: '0.9rem' }}
@@ -682,7 +998,7 @@ export default function AIStudio({
                   <input
                     type="text"
                     value={config.roleTitle || 'مستشار الأصول والمحاسبة الذكي'}
-                    onChange={e => setConfig(prev => ({ ...prev, roleTitle: e.target.value }))}
+                    onChange={e => updateConfig(prev => ({ ...prev, roleTitle: e.target.value }))}
                     style={{ width: '100%', padding: '0.65rem 0.9rem', borderRadius: '10px', border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text)', fontSize: '0.9rem' }}
                   />
                 </div>
@@ -691,7 +1007,7 @@ export default function AIStudio({
                   <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, marginBottom: '0.4rem' }}>طول الإجابة المفضل</label>
                   <select
                     value={config.length || 'balanced'}
-                    onChange={e => setConfig(prev => ({ ...prev, length: e.target.value }))}
+                    onChange={e => updateConfig(prev => ({ ...prev, length: e.target.value }))}
                     style={{ width: '100%', padding: '0.65rem 0.9rem', borderRadius: '10px', border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text)', fontSize: '0.9rem' }}
                   >
                     {Object.entries(LENGTHS).map(([k, v]) => (
@@ -717,7 +1033,7 @@ export default function AIStudio({
                   max="0.8"
                   step="0.05"
                   value={config.temperature ?? 0.35}
-                  onChange={e => setConfig(prev => ({ ...prev, temperature: parseFloat(e.target.value) }))}
+                  onChange={e => updateConfig(prev => ({ ...prev, temperature: parseFloat(e.target.value) }))}
                   style={{ width: '100%', accentColor: 'var(--brand-teal)', cursor: 'pointer' }}
                 />
               </div>
@@ -739,21 +1055,31 @@ export default function AIStudio({
                 <input
                   type="checkbox"
                   checked={config.emoji !== false}
-                  onChange={e => setConfig(prev => ({ ...prev, emoji: e.target.checked }))}
+                  onChange={e => updateConfig(prev => ({ ...prev, emoji: e.target.checked }))}
                   style={{ width: '20px', height: '20px', accentColor: 'var(--brand-teal)', cursor: 'pointer' }}
                 />
               </div>
 
               {/* Custom Instructions */}
               <div>
-                <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, marginBottom: '0.4rem' }}>
-                  تعليمات مخصصة إضافية من الإدارة (Custom Rules)
-                </label>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', marginBottom: '0.4rem', flexWrap: 'wrap' }}>
+                  <label style={{ fontSize: '0.85rem', fontWeight: 700, margin: 0 }}>
+                    تعليمات مخصصة إضافية من الإدارة (Custom Rules)
+                  </label>
+                  <button
+                    type="button"
+                    className="btn btn-ghost"
+                    onClick={() => handleSpeakExactText(config.customInstructions, 'custom_rules')}
+                    style={{ border: '1px solid var(--border)', fontSize: '0.74rem', padding: '0.25rem 0.65rem', color: 'var(--brand-teal)' }}
+                  >
+                    <Volume2 size={13} /> {speakingKey === 'custom_rules' ? 'إيقاف القراءة' : 'استمع لما كتبت'}
+                  </button>
+                </div>
                 <textarea
                   rows={3}
                   value={config.customInstructions || ''}
                   placeholder="مثال: رحّب بالموظفين دائماً بقولك «يا هلا والله بأهل تراؤف»، واحرص على توضيح أن جميع القيود تخضع لموافقة المدير المالي."
-                  onChange={e => setConfig(prev => ({ ...prev, customInstructions: e.target.value }))}
+                  onChange={e => updateConfig(prev => ({ ...prev, customInstructions: e.target.value }))}
                   style={{ width: '100%', padding: '0.75rem', borderRadius: '10px', border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text)', fontSize: '0.88rem', resize: 'vertical' }}
                 />
               </div>
@@ -767,7 +1093,7 @@ export default function AIStudio({
                   rows={2}
                   value={config.blockedTopics || ''}
                   placeholder="مثال: الأسئلة السياسية، الأسرار الشخصية للموظفين، تفاصيل كلمات المرور أو قواعد البيانات."
-                  onChange={e => setConfig(prev => ({ ...prev, blockedTopics: e.target.value }))}
+                  onChange={e => updateConfig(prev => ({ ...prev, blockedTopics: e.target.value }))}
                   style={{ width: '100%', padding: '0.75rem', borderRadius: '10px', border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text)', fontSize: '0.88rem', resize: 'vertical' }}
                 />
               </div>
@@ -799,7 +1125,7 @@ export default function AIStudio({
                         key={m.id}
                         onClick={() => {
                           sfx.playClick();
-                          setConfig(prev => ({ ...prev, model: m.id }));
+                          updateConfig(prev => ({ ...prev, model: m.id }));
                         }}
                         style={{
                           padding: '1.2rem',
@@ -835,7 +1161,7 @@ export default function AIStudio({
                         key={source.key}
                         onClick={() => {
                           sfx.playClick();
-                          setConfig(prev => ({
+                          updateConfig(prev => ({
                             ...prev,
                             data: { ...prev.data, [source.key]: !isConnected }
                           }));
@@ -858,7 +1184,7 @@ export default function AIStudio({
                             onChange={(e) => {
                               e.stopPropagation();
                               sfx.playClick();
-                              setConfig(prev => ({
+                              updateConfig(prev => ({
                                 ...prev,
                                 data: { ...prev.data, [source.key]: e.target.checked }
                               }));
@@ -915,7 +1241,7 @@ export default function AIStudio({
                         key={tool.name}
                         onClick={() => {
                           sfx.playClick();
-                          setConfig(prev => ({
+                          updateConfig(prev => ({
                             ...prev,
                             tools: { ...prev.tools, [tool.name]: !isEnabled }
                           }));
@@ -937,7 +1263,7 @@ export default function AIStudio({
                           onChange={(e) => {
                             e.stopPropagation();
                             sfx.playClick();
-                            setConfig(prev => ({
+                            updateConfig(prev => ({
                               ...prev,
                               tools: { ...prev.tools, [tool.name]: e.target.checked }
                             }));
@@ -1056,7 +1382,7 @@ export default function AIStudio({
                 <input
                   type="checkbox"
                   checked={config.voice?.enabled || false}
-                  onChange={e => setConfig(prev => ({ ...prev, voice: { ...prev.voice, enabled: e.target.checked } }))}
+                  onChange={e => updateConfig(prev => ({ ...prev, voice: { ...prev.voice, enabled: e.target.checked } }))}
                   style={{ width: '22px', height: '22px', accentColor: 'var(--brand-teal)', cursor: 'pointer' }}
                 />
               </div>
@@ -1097,37 +1423,13 @@ export default function AIStudio({
                       </span>
                     </div>
 
-                    {engine.type === 'chrome-sapi' ? (
+                    {engine.type === 'piper-wasm' ? (
                       <div style={{ color: 'var(--text-secondary)', fontSize: '0.84rem' }}>
-                        <p style={{ margin: '0 0 0.5rem 0', fontWeight: 700, color: '#f59e0b' }}>
-                          💡 تنبيه هام لرواد متصفح Google Chrome:
-                        </p>
-                        <p style={{ margin: '0 0 0.5rem 0' }}>
-                          متصفح كروم على نظام ويندوز يفتقر إلى مكتبة الأصوات السحابية الطبيعية، ويعتمد عند نفاد حصة Groq المشتركة على صوت ويندوز القديم (Microsoft Naayf الآلي).
-                        </p>
-                        <div style={{
-                          background: 'var(--bg)',
-                          padding: '0.75rem 1rem',
-                          borderRadius: '10px',
-                          border: '1px solid var(--border)',
-                          marginTop: '0.5rem'
-                        }}>
-                          <div style={{ fontWeight: 800, marginBottom: '0.3rem', color: 'var(--brand-teal)' }}>
-                            ✨ طريقتان للاستماع لصوت بشري 100% كأنه إنسان حقيقي:
-                          </div>
-                          <ol style={{ margin: 0, paddingRight: '1.25rem' }}>
-                            <li style={{ marginBottom: '0.35rem' }}>
-                              <strong>الخيار الأسهل والفوري (مجاني 100%):</strong> افتح هذا الرابط نفسه في متصفح <strong>Microsoft Edge</strong> (المثبت مسبقاً على جهازك) للاستمتاع فوراً بأصوات <em>Microsoft Natural البشرية</em> الطبيعية مجاناً وبدون أي إعدادات!
-                            </li>
-                            <li>
-                              <strong>للاستمرار في Chrome:</strong> ضع مفتاحك المجاني الخاص من <code>console.groq.com</code> أو مفتاح <code>OpenAI</code> في الحقول أدناه لربط محرك الاستوديو الصوتي بحصتك الخاصة.
-                            </li>
-                          </ol>
-                        </div>
+                        ✅ يعمل الآن محرك <strong>Piper Neural WASM</strong> المجاني ومفتوح المصدر من GitHub مباشرة داخل متصفحك (بدون مفتاح API وبدون صوت آلي)، مع دعم كامل لتحميل الملفات الصوتية. ولجودة سعودية فائقة إضافية يمكنك أيضاً فتح المنصة في <strong>Microsoft Edge</strong> لأصوات <em>Hamed / Zariyah Natural</em> المجانية، أو إضافة مفتاح Groq/OpenAI أدناه.
                       </div>
                     ) : (
                       <div style={{ color: 'var(--text-secondary)', fontSize: '0.84rem' }}>
-                        🎉 نظامك الصوتي مهيأ ويعمل الآن بمحرك بشري استوديو عالي الواقعية. يمكنك الاستماع واختيار أي من الشخصيات العشر أدناه بنبرات صوتية طبيعية ومتباينة.
+                        🎉 نظامك الصوتي مهيأ ويعمل الآن بمحرك بشري عصبي عالي الواقعية. يمكنك الاستماع واختيار أي من الشخصيات العشر أدناه أو استخدام أداة تحويل النص إلى كلام المجانية بالأسفل.
                       </div>
                     )}
                   </div>
@@ -1180,11 +1482,139 @@ export default function AIStudio({
                 </div>
               </div>
 
+              {/* Voice Engine Selector + Free GitHub TTS Studio Tool */}
+              <div style={{
+                background: 'linear-gradient(135deg, rgba(14, 165, 233, 0.1) 0%, rgba(16, 185, 129, 0.08) 100%)',
+                border: '1px solid rgba(14, 165, 233, 0.35)',
+                borderRadius: '16px',
+                padding: '1.25rem 1.5rem',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '1rem'
+              }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
+                  <div>
+                    <div style={{ fontWeight: 800, fontSize: '1rem', color: 'var(--brand-teal)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                      <Volume2 size={20} /> أداة تحويل النص إلى كلام مجاناً (Free TTS Studio)
+                    </div>
+                    <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '2px' }}>
+                      اكتب أي نص عربي واستمع إليه فوراً أو حمّله كملف صوتي مجاناً عبر محرك GitHub المفتوح المصدر أو السحاب.
+                    </div>
+                  </div>
+                  <select
+                    value={config.voice?.engine || 'auto'}
+                    onChange={e => updateConfig(prev => ({ ...prev, voice: { ...prev.voice, engine: e.target.value } }))}
+                    style={{ padding: '0.5rem 0.75rem', borderRadius: '10px', border: '1px solid var(--border)', background: 'var(--card-bg)', color: 'var(--text)', fontSize: '0.82rem', fontWeight: 700 }}
+                    title="اختر محرك تحويل النص إلى كلام"
+                  >
+                    <option value="auto">🤖 تلقائي ذكي (الأفضل جودةً تلقائياً)</option>
+                    <option value="piper-wasm">🆓 Piper Neural WASM (مجاني من GitHub بكل المتصفحات)</option>
+                    <option value="edge-natural">🌐 Microsoft Edge Natural Online (مجاني داخل Edge)</option>
+                    <option value="groq">🇸🇦 Groq Orpheus السعودي (بشري استوديو)</option>
+                    <option value="openai">💎 OpenAI TTS-1 (يتطلب مفتاحك)</option>
+                  </select>
+                </div>
+
+                <textarea
+                  rows={3}
+                  value={ttsInput}
+                  onChange={e => setTtsInput(e.target.value)}
+                  placeholder="اكتب أو الصق أي نص عربي هنا لتحويله إلى كلام طبيعي أو تحميله كملف صوتي..."
+                  style={{ width: '100%', padding: '0.75rem', borderRadius: '10px', border: '1px solid var(--border)', background: 'var(--card-bg)', color: 'var(--text)', fontSize: '0.88rem', resize: 'vertical' }}
+                />
+
+                {ttsProgress && (
+                  <div style={{ fontSize: '0.78rem', color: 'var(--brand-teal)', fontWeight: 700 }}>
+                    {ttsProgress.stage === 'downloading'
+                      ? `⏳ جاري تحميل نموذج الصوت العربي المجاني (${PIPER_ARABIC_VOICE_ID}) لأول مرة: ${ttsProgress.pct}% (يُحفظ في جهازك تلقائياً)...`
+                      : '🎙️ جاري توليد الصوت العربي العصبي...'}
+                    <div style={{ height: '6px', background: 'var(--border)', borderRadius: '4px', overflow: 'hidden', marginTop: '4px' }}>
+                      <div style={{ width: `${ttsProgress.pct}%`, height: '100%', background: 'linear-gradient(90deg, var(--brand-teal), #10b981)', transition: 'width 0.2s' }} />
+                    </div>
+                  </div>
+                )}
+
+                <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap', alignItems: 'center' }}>
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={() => handleSpeakExactText(ttsInput, 'tts_tool')}
+                    style={{ padding: '0.55rem 1.25rem', fontSize: '0.85rem', fontWeight: 800 }}
+                  >
+                    {speakingKey === 'tts_tool' ? <><Pause size={15} /> إيقاف القراءة</> : <><Play size={15} /> قراءة النص الآن</>}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-ghost"
+                    disabled={ttsDownloading}
+                    onClick={handleDownloadTTSAudio}
+                    style={{ border: '1px solid var(--brand-teal)', color: 'var(--brand-teal)', padding: '0.55rem 1.1rem', fontSize: '0.84rem', fontWeight: 700 }}
+                  >
+                    {ttsDownloading ? '⏳ جاري التوليد...' : '📥 تحميل كملف صوتي'}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-ghost"
+                    onClick={handleStopAllVoice}
+                    style={{ border: '1px solid var(--border)', padding: '0.55rem 0.9rem', fontSize: '0.82rem' }}
+                  >
+                    ⏹️ إيقاف أي صوت
+                  </button>
+                </div>
+              </div>
+
+              {/* Open-Source GitHub Voice Libraries Catalog */}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '0.65rem' }}>
+                {OPEN_SOURCE_TTS_CATALOG.map(lib => (
+                  <a
+                    key={lib.id}
+                    href={lib.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    style={{
+                      textDecoration: 'none',
+                      color: 'inherit',
+                      background: 'var(--thead-bg)',
+                      border: '1px solid var(--border)',
+                      borderRadius: '12px',
+                      padding: '0.75rem 0.9rem',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '0.25rem'
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.4rem' }}>
+                      <strong style={{ fontSize: '0.82rem', color: 'var(--brand-teal)' }}>{lib.name}</strong>
+                      <span style={{ fontSize: '0.62rem', fontWeight: 800, padding: '1px 6px', borderRadius: '8px', background: 'rgba(16, 185, 129, 0.16)', color: '#10b981', whiteSpace: 'nowrap' }}>
+                        {lib.badge}
+                      </span>
+                    </div>
+                    <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text)' }}>{lib.arabic}</div>
+                    <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', lineHeight: 1.4 }}>{lib.desc}</div>
+                    <div style={{ fontSize: '0.66rem', color: '#38bdf8', fontFamily: 'monospace', marginTop: '2px' }}>github.com/{lib.repo} ↗</div>
+                  </a>
+                ))}
+              </div>
+
               {/* Voice Personas */}
               <div>
-                <label style={{ display: 'block', fontSize: '0.9rem', fontWeight: 700, marginBottom: '0.75rem' }}>
-                  شخصية الصوت البشري (10 أصوات سعودية متنوعة)
-                </label>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.75rem' }}>
+                  <label style={{ fontSize: '0.9rem', fontWeight: 700, margin: 0 }}>
+                    شخصية الصوت البشري (10 أصوات سعودية متنوعة)
+                  </label>
+                  <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.78rem', color: 'var(--brand-teal)', fontWeight: 700, cursor: 'pointer' }}>
+                    <input
+                      type="checkbox"
+                      checked={autoTuneOnVoice}
+                      onChange={e => {
+                        setAutoTuneOnVoice(e.target.checked);
+                        try { localStorage.setItem('traouf_auto_tune_voice', String(e.target.checked)); } catch { /* ignore */ }
+                      }}
+                      style={{ accentColor: 'var(--brand-teal)' }}
+                    />
+                    ضبط إعدادات المساعد تلقائياً عند اختيار الصوت
+                  </label>
+                </div>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '0.85rem' }}>
                   {VOICES.map(v => {
                     const isSelected = (config.voice?.voiceId || 'fahad') === v.id;
@@ -1193,8 +1623,12 @@ export default function AIStudio({
                         key={v.id}
                         onClick={() => {
                           sfx.playClick();
-                          setConfig(prev => ({ ...prev, voice: { ...prev.voice, voiceId: v.id } }));
-                          handleTestPersonaVoice(v.id);
+                          if (autoTuneOnVoice && ASSISTANT_PRESETS[v.id]) {
+                            handleSelectAssistantPreset(v.id, true);
+                          } else {
+                            updateConfig(prev => ({ ...prev, voice: { ...prev.voice, voiceId: v.id } }));
+                            handleTestPersonaVoice(v.id);
+                          }
                         }}
                         style={{
                           padding: '1.1rem',
@@ -1264,7 +1698,7 @@ export default function AIStudio({
                   type="password"
                   placeholder="gsk_..."
                   value={config.voice?.groqKey || ''}
-                  onChange={e => setConfig(prev => ({ ...prev, voice: { ...prev.voice, groqKey: e.target.value } }))}
+                  onChange={e => updateConfig(prev => ({ ...prev, voice: { ...prev.voice, groqKey: e.target.value } }))}
                   style={{ width: '100%', padding: '0.65rem 0.9rem', borderRadius: '10px', border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text)', fontSize: '0.85rem' }}
                 />
                 <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.3rem' }}>
@@ -1281,7 +1715,7 @@ export default function AIStudio({
                   type="password"
                   placeholder="sk-proj-..."
                   value={config.voice?.openaiKey || ''}
-                  onChange={e => setConfig(prev => ({ ...prev, voice: { ...prev.voice, openaiKey: e.target.value } }))}
+                  onChange={e => updateConfig(prev => ({ ...prev, voice: { ...prev.voice, openaiKey: e.target.value } }))}
                   style={{ width: '100%', padding: '0.65rem 0.9rem', borderRadius: '10px', border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text)', fontSize: '0.85rem' }}
                 />
                 <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.3rem' }}>
@@ -1305,7 +1739,7 @@ export default function AIStudio({
                   max="1.3"
                   step="0.05"
                   value={config.voice?.rate || 0.95}
-                  onChange={e => setConfig(prev => ({ ...prev, voice: { ...prev.voice, rate: parseFloat(e.target.value) } }))}
+                  onChange={e => updateConfig(prev => ({ ...prev, voice: { ...prev.voice, rate: parseFloat(e.target.value) } }))}
                   style={{ width: '100%', accentColor: 'var(--brand-teal)', cursor: 'pointer' }}
                 />
               </div>
@@ -1335,7 +1769,8 @@ export default function AIStudio({
                     <CheckCircle size={15} />
                     {activeVoiceEngine === 'human-studio-hd' && 'المشغل: تسجيل استوديو بشري نقي 100% (مكتبة الأصوات المجانية)'}
                     {activeVoiceEngine === 'groq-orpheus-saudi' && 'المشغل: Groq Orpheus السعودي (بشري استوديو)'}
-                    {activeVoiceEngine === 'easyspeech-natural' && 'المشغل: مكتبة EasySpeech السحابية (طبيعي متقدم)'}
+                    {activeVoiceEngine === 'easyspeech-natural' && 'المشغل: Microsoft Edge Natural Online (عصبي سحابي مجاني)'}
+                    {activeVoiceEngine === 'piper-wasm' && 'المشغل: Piper Neural WASM (مجاني ومفتوح المصدر من GitHub)'}
                     {activeVoiceEngine === 'openai-neural' && 'المشغل: OpenAI TTS-1 (بشري فائق الدقة)'}
                     {activeVoiceEngine === 'browser-natural' && 'المشغل: مشغل الصوت الطبيعي المحسن'}
                   </span>
@@ -1395,42 +1830,115 @@ export default function AIStudio({
                 </p>
               </div>
 
+              {/* Direct Policy / Regulation Text Entry */}
+              <div style={{ background: 'var(--thead-bg)', padding: '1.25rem', borderRadius: '14px', border: '1px solid var(--border)', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                <h4 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                  <FileText size={18} color="var(--brand-teal)" /> إضافة لائحة أو قاعدة معرفية نصية مباشرة (يقرؤها المساعد فوراً)
+                </h4>
+                <input
+                  type="text"
+                  placeholder="عنوان اللائحة أو السياسة (مثال: سياسة استبدال الأجهزة التقنية)"
+                  value={newDocTitle}
+                  onChange={e => setNewDocTitle(e.target.value)}
+                  style={{ padding: '0.65rem 0.9rem', borderRadius: '8px', border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text)', fontSize: '0.88rem' }}
+                />
+                <textarea
+                  rows={3}
+                  placeholder="اكتب أو الصق نص اللائحة أو التعليمات كاملة ليحفظها المساعد ويعتمدها في إجاباته وقراءته الصوتية..."
+                  value={newDocContent}
+                  onChange={e => setNewDocContent(e.target.value)}
+                  style={{ padding: '0.65rem 0.9rem', borderRadius: '8px', border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text)', fontSize: '0.88rem', resize: 'vertical' }}
+                />
+                <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={handleAddCustomDoc}
+                    style={{ fontSize: '0.84rem', padding: '0.5rem 1.2rem' }}
+                  >
+                    <Plus size={16} /> حفظ اللائحة في قاعدة المعرفة
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-ghost"
+                    onClick={() => handleSpeakExactText(`${newDocTitle}. ${newDocContent}`, 'new_doc_preview')}
+                    style={{ border: '1px solid var(--brand-teal)', color: 'var(--brand-teal)', fontSize: '0.82rem', padding: '0.5rem 1rem' }}
+                  >
+                    <Volume2 size={15} /> {speakingKey === 'new_doc_preview' ? 'إيقاف القراءة' : 'قراءة النص صوتياً'}
+                  </button>
+                </div>
+              </div>
+
               {/* Custom Uploaded Files List */}
               {config.knowledge?.docs?.length > 0 && (
                 <div>
-                  <h4 style={{ margin: '0 0 0.75rem', fontSize: '0.95rem', fontWeight: 800 }}>المستندات المرفقة حديثاً:</h4>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                    {config.knowledge.docs.map(doc => (
-                      <div
-                        key={doc.id}
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          padding: '0.75rem 1rem',
-                          background: 'var(--card-bg)',
-                          border: '1px solid var(--border)',
-                          borderRadius: '10px'
-                        }}
-                      >
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                          <File size={18} color="var(--brand-teal)" />
-                          <div>
-                            <div style={{ fontWeight: 700, fontSize: '0.88rem' }}>{doc.title}</div>
-                            <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{doc.size} • {doc.uploadedAt}</div>
-                          </div>
-                        </div>
-                        <button
-                          type="button"
-                          className="btn btn-ghost"
-                          onClick={() => handleRemoveDoc(doc.id)}
-                          style={{ color: '#ef4444', padding: '0.3rem 0.6rem', fontSize: '0.8rem' }}
-                          title="حذف المستند"
+                  <h4 style={{ margin: '0 0 0.75rem', fontSize: '0.95rem', fontWeight: 800 }}>المستندات واللوائح المحفوظة ({config.knowledge.docs.length}):</h4>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+                    {config.knowledge.docs.map(doc => {
+                      const isExpanded = expandedDocId === doc.id;
+                      const docKey = `doc_${doc.id}`;
+                      return (
+                        <div
+                          key={doc.id}
+                          style={{
+                            padding: '0.85rem 1rem',
+                            background: 'var(--card-bg)',
+                            border: '1px solid var(--border)',
+                            borderRadius: '12px',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: '0.6rem'
+                          }}
                         >
-                          <Trash2 size={15} /> حذف
-                        </button>
-                      </div>
-                    ))}
+                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                              <File size={18} color="var(--brand-teal)" />
+                              <div>
+                                <div style={{ fontWeight: 700, fontSize: '0.88rem' }}>{doc.title}</div>
+                                <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
+                                  {(doc.content || '').length.toLocaleString()} حرف مقروء • {doc.size} • {doc.uploadedAt}
+                                </div>
+                              </div>
+                            </div>
+                            <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+                              <button
+                                type="button"
+                                className="btn btn-ghost"
+                                onClick={() => handleSpeakExactText(`${doc.title}. ${doc.content}`, docKey)}
+                                style={{ border: '1px solid var(--brand-teal)', color: 'var(--brand-teal)', padding: '0.3rem 0.65rem', fontSize: '0.76rem' }}
+                              >
+                                <Volume2 size={14} /> {speakingKey === docKey ? 'إيقاف' : 'قراءة'}
+                              </button>
+                              <button
+                                type="button"
+                                className="btn btn-ghost"
+                                onClick={() => setExpandedDocId(isExpanded ? null : doc.id)}
+                                style={{ border: '1px solid var(--border)', padding: '0.3rem 0.65rem', fontSize: '0.76rem' }}
+                              >
+                                {isExpanded ? 'إخفاء النص' : 'عرض / تعديل'}
+                              </button>
+                              <button
+                                type="button"
+                                className="btn btn-ghost"
+                                onClick={() => handleRemoveDoc(doc.id)}
+                                style={{ color: '#ef4444', padding: '0.3rem 0.6rem', fontSize: '0.76rem' }}
+                                title="حذف المستند"
+                              >
+                                <Trash2 size={14} /> حذف
+                              </button>
+                            </div>
+                          </div>
+                          {isExpanded && (
+                            <textarea
+                              rows={5}
+                              value={doc.content || ''}
+                              onChange={e => handleUpdateDocContent(doc.id, e.target.value)}
+                              style={{ width: '100%', padding: '0.65rem', borderRadius: '8px', border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text)', fontSize: '0.82rem', lineHeight: 1.6, resize: 'vertical' }}
+                            />
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
               )}
@@ -1475,15 +1983,26 @@ export default function AIStudio({
                           <strong style={{ fontSize: '0.85rem', color: 'var(--brand-teal)' }}>س: {faq.q}</strong>
                           <p style={{ margin: '0.2rem 0 0', fontSize: '0.8rem', color: 'var(--text-secondary)' }}>ج: {faq.a}</p>
                         </div>
-                        <button
-                          type="button"
-                          className="btn btn-ghost"
-                          onClick={() => handleRemoveFaq(idx)}
-                          style={{ color: '#ef4444', padding: '0.2rem 0.4rem' }}
-                          title="حذف السؤال"
-                        >
-                          <Trash2 size={14} />
-                        </button>
+                        <div style={{ display: 'flex', gap: '0.3rem' }}>
+                          <button
+                            type="button"
+                            className="btn btn-ghost"
+                            onClick={() => handleSpeakExactText(`سؤال: ${faq.q}. الجواب: ${faq.a}`, `faq_${idx}`)}
+                            style={{ color: 'var(--brand-teal)', padding: '0.2rem 0.45rem', fontSize: '0.74rem' }}
+                            title="قراءة السؤال والجواب صوتياً"
+                          >
+                            <Volume2 size={14} />
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-ghost"
+                            onClick={() => handleRemoveFaq(idx)}
+                            style={{ color: '#ef4444', padding: '0.2rem 0.4rem' }}
+                            title="حذف السؤال"
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        </div>
                       </div>
                     ))}
                   </div>
@@ -1493,15 +2012,20 @@ export default function AIStudio({
               {/* Built-in System Regulations */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                 <h4 style={{ margin: '0.5rem 0 0', fontSize: '0.95rem', fontWeight: 800 }}>اللوائح المدمجة بالنظام تلقائياً:</h4>
-                {[
-                  'لائحة إدارة الأصول الثابتة وحساب الإهلاك (القسط الثابت SL) - جمعية تراؤف',
-                  'دليل تسليم واسترداد العهد الميدانية وشهادات إخلاء الطرف',
-                  'دليل إدارة المخزون والمستودع وحدود الطلب الدنيا (RADAR)',
-                  'معايير المحاسبة الدولية للقطاع غير الربحي (IFRS / SOCPA)'
-                ].map((doc, i) => (
-                  <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', padding: '0.75rem 1rem', background: 'var(--thead-bg)', borderRadius: '8px', fontSize: '0.85rem' }}>
-                    <CheckCircle size={16} color="#10b981" />
-                    <span>{doc}</span>
+                {BUILTIN_REGULATIONS.map((reg, i) => (
+                  <div key={i} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.6rem', padding: '0.75rem 1rem', background: 'var(--thead-bg)', borderRadius: '8px', fontSize: '0.85rem', flexWrap: 'wrap' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                      <CheckCircle size={16} color="#10b981" />
+                      <span>{reg.title}</span>
+                    </div>
+                    <button
+                      type="button"
+                      className="btn btn-ghost"
+                      onClick={() => handleSpeakExactText(`${reg.title}. ${reg.text}`, `builtin_${i}`)}
+                      style={{ color: 'var(--brand-teal)', fontSize: '0.75rem', padding: '0.25rem 0.6rem', border: '1px solid var(--border)' }}
+                    >
+                      <Volume2 size={13} /> {speakingKey === `builtin_${i}` ? 'إيقاف' : 'قراءة'}
+                    </button>
                   </div>
                 ))}
               </div>
@@ -1551,7 +2075,7 @@ export default function AIStudio({
                   <input
                     type="checkbox"
                     checked={config.security?.logInteractions !== false}
-                    onChange={e => setConfig(prev => ({ ...prev, security: { ...prev.security, logInteractions: e.target.checked } }))}
+                    onChange={e => updateConfig(prev => ({ ...prev, security: { ...prev.security, logInteractions: e.target.checked } }))}
                     style={{ width: '18px', height: '18px', accentColor: 'var(--brand-teal)', cursor: 'pointer' }}
                   />
                 </div>
@@ -1564,7 +2088,7 @@ export default function AIStudio({
                   <input
                     type="checkbox"
                     checked={config.security?.maskPII !== false}
-                    onChange={e => setConfig(prev => ({ ...prev, security: { ...prev.security, maskPII: e.target.checked } }))}
+                    onChange={e => updateConfig(prev => ({ ...prev, security: { ...prev.security, maskPII: e.target.checked } }))}
                     style={{ width: '18px', height: '18px', accentColor: 'var(--brand-teal)', cursor: 'pointer' }}
                   />
                 </div>
@@ -1639,13 +2163,13 @@ export default function AIStudio({
             </button>
           </div>
 
-          {/* Quick Saudi Prompts */}
+          {/* Quick Saudi Prompts (tailored to active assistant + KB test) */}
           <div style={{ display: 'flex', gap: '0.4rem', overflowX: 'auto', paddingBottom: '0.5rem', marginBottom: '0.5rem' }}>
             {[
-              'كم الأصول الثابتة وقيمتها؟',
-              'مين أكثر موظف عنده عهد؟',
-              'افتح لي سجل الأصول',
-              'وش وضع المستودع والنواقص؟'
+              ...((config.quickPrompts && config.quickPrompts.length > 0)
+                ? config.quickPrompts
+                : ['كم الأصول الثابتة وقيمتها؟', 'مين أكثر موظف عنده عهد؟', 'وش وضع المستودع والنواقص؟']),
+              'اشرح لي اللوائح المضافة في قاعدة المعرفة'
             ].map((p, i) => (
               <button
                 key={i}
@@ -1708,9 +2232,32 @@ export default function AIStudio({
                   }}>
                     {msg.content}
                   </div>
-                  <span style={{ fontSize: '0.65rem', color: 'var(--text-muted)', textAlign: isBot ? 'right' : 'left', padding: '0 0.3rem' }}>
-                    {isBot ? `${config.appearance?.icon || '🤖'} ${config.name || 'تراؤف AI'}` : 'أنت'}
-                  </span>
+                  <div style={{ display: 'flex', justifyContent: isBot ? 'space-between' : 'flex-end', alignItems: 'center', gap: '0.4rem', padding: '0 0.3rem' }}>
+                    <span style={{ fontSize: '0.65rem', color: 'var(--text-muted)' }}>
+                      {isBot ? `${config.appearance?.icon || '🤖'} ${config.name || 'تراؤف AI'}` : 'أنت'}
+                    </span>
+                    {isBot && (
+                      <button
+                        type="button"
+                        onClick={() => handleSpeakExactText(msg.content, `msg_${idx}`)}
+                        style={{
+                          background: 'transparent',
+                          border: 'none',
+                          color: speakingKey === `msg_${idx}` ? '#ef4444' : 'var(--brand-teal)',
+                          cursor: 'pointer',
+                          padding: '1px 4px',
+                          fontSize: '0.68rem',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '2px',
+                          fontWeight: 700
+                        }}
+                        title="استمع للرد صوتياً"
+                      >
+                        <Volume2 size={12} /> {speakingKey === `msg_${idx}` ? 'إيقاف' : 'استمع'}
+                      </button>
+                    )}
+                  </div>
                 </div>
               );
             })}

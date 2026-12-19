@@ -1,10 +1,10 @@
 import {
   loadAIConfig, buildFullSystemPrompt, runLocalTool, TOOL_DEFS, NAV_PAGES,
-  logAIEvent, DIALECTS, VOICES, norm
+  logAIEvent, chunkForTTS, DIALECTS, VOICES, norm
 } from './aiConfig.js';
 import {
-  STUDIO_PERSONAS, STUDIO_DIALECTS, STUDIO_QA_ANSWERS, findMatchingQA, playPersonaStudio, playDialectStudio, playQAStudio,
-  stopAllSpeech
+  STUDIO_PERSONAS, STUDIO_DIALECTS, findMatchingQA, playPersonaStudio, playDialectStudio, playQAStudio,
+  speakEasySpeech, speakPiperWasm, synthesizePiperWasm, pickBestBrowserVoice, stopAllSpeech
 } from './voiceLibrary.js';
 
 /* ------------------------------------------------------------------ *
@@ -483,20 +483,18 @@ ${enabled.map(t => `- ${t.name} ${t.params}: ${t.desc}`).join('\n')}${nav}`;
 
 
   /**
-   * ينطق النص بصوت بشري حقيقي ودافئ (استبعاد الصوت الآلي القديم نهائياً).
-   * الأولوية 0: مكتبة الاستوديو البشري المسجل (Human Studio Soundbank) — جودة نقية 100% فورية بدون استهلاك حصص
-   * الأولوية 1: مفتاح OpenAI TTS المخصص إن وجد
-   * الأولوية 2: محرك Groq Orpheus Saudi Neural (صوت استوديو بشري سعودي حقيقي 100%)
-   * الأولوية 3: مكتبة EasySpeech مفتوحة المصدر للأصوات السحابية الطبيعية في المتصفح
+   * ينطق النص بصوت بشري طبيعي متعدد الطبقات مع دعم القراءة الحرفية للوائح والنصوص (exactText)
+   * يدعم اختيار المحرك يدوياً أو تلقائياً: OpenAI TTS / Groq Orpheus Saudi / Microsoft Edge Natural / Piper WASM (GitHub مجاني)
    */
-  speak(text, { voiceId, dialect, rate, question } = {}) {
+  speak(text, { voiceId, dialect, rate, question, engine: explicitEngine, exactText = false, onProgress } = {}) {
     const clean = cleanTextForSpeech(text);
     if (!clean) return { engine: null, done: Promise.resolve() };
 
     const cfg = this.cfg;
     const v = cfg.voice || {};
-    const effectiveRate = rate || v.rate || 0.95;
+    const effectiveRate = rate || v.rate || 0.96;
     const effectiveVoiceId = voiceId || v.voiceId || 'fahad';
+    const preferredEngine = explicitEngine || v.engine || 'auto';
 
     speaker.stop();
     stopAllSpeech();
@@ -512,130 +510,186 @@ ${enabled.map(t => `- ${t.name} ${t.params}: ${t.desc}`).join('\n')}${nav}`;
       } catch (e) { /* ignore */ }
     };
 
+    const tryOpenAI = async () => {
+      if (!v.openaiKey) return false;
+      notifyEngine('openai-neural');
+      const openAIVoice = mapToOpenAIVoice(effectiveVoiceId);
+      const audioUrl = await this._openAITTS(clean, v.openaiKey, openAIVoice);
+      if (token !== speaker.token) {
+        if (audioUrl && audioUrl.startsWith('blob:')) try { URL.revokeObjectURL(audioUrl); } catch (e) {}
+        return true;
+      }
+      await speaker.playUrl(audioUrl, token, effectiveRate);
+      logAIEvent({ type: 'voice-out', ok: true, engine: 'openai-neural' });
+      return true;
+    };
+
+    const tryGroq = async () => {
+      notifyEngine('groq-orpheus-saudi');
+      const chunks = exactText ? chunkForTTS(clean, 190).slice(0, 3) : [clean];
+      for (const ch of chunks) {
+        if (token !== speaker.token) return true;
+        const audioUrl = await this._groqTTS(ch, effectiveVoiceId);
+        if (token !== speaker.token) {
+          if (audioUrl && audioUrl.startsWith('blob:')) try { URL.revokeObjectURL(audioUrl); } catch (e) {}
+          return true;
+        }
+        await speaker.playUrl(audioUrl, token, effectiveRate);
+      }
+      logAIEvent({ type: 'voice-out', ok: true, engine: 'groq-orpheus-saudi' });
+      return true;
+    };
+
+    const tryEdgeNatural = async () => {
+      if (!pickBestBrowserVoice(effectiveVoiceId)) return false;
+      notifyEngine('easyspeech-natural');
+      await speakEasySpeech(clean, { voiceId: effectiveVoiceId, rate: effectiveRate });
+      logAIEvent({ type: 'voice-out', ok: true, engine: 'easyspeech-natural' });
+      return true;
+    };
+
+    const tryPiperWasm = async () => {
+      notifyEngine('piper-wasm');
+      await speakPiperWasm(clean, { rate: effectiveRate, onProgress });
+      logAIEvent({ type: 'voice-out', ok: true, engine: 'piper-wasm' });
+      return true;
+    };
+
     result.done = (async () => {
       const normClean = norm(clean);
 
-      // 0.أ. التحقق من مطابقة السؤال أو الإجابة لبنك أصوات الاستوديو البشري فائق النقاء بدقة
-      const matchedQAKey = findMatchingQA(normClean, question);
-      if (matchedQAKey) {
-        if (token !== speaker.token) return;
-        try {
-          notifyEngine('human-studio-hd');
-          await playQAStudio(matchedQAKey, { voiceId: effectiveVoiceId, rate: effectiveRate });
-          logAIEvent({ type: 'voice-out', ok: true, engine: 'human-studio-hd' });
-          return;
-        } catch (err) {
+      // 0. مطابقة العينات المسجلة فقط عندما لا تكون القراءة حرفية (exactText = false)
+      if (!exactText && preferredEngine === 'auto') {
+        const matchedQAKey = findMatchingQA(normClean, question);
+        if (matchedQAKey) {
           if (token !== speaker.token) return;
-          console.warn('Studio QA playback fallback:', err);
+          try {
+            notifyEngine('human-studio-hd');
+            await playQAStudio(matchedQAKey, { voiceId: effectiveVoiceId, rate: effectiveRate });
+            logAIEvent({ type: 'voice-out', ok: true, engine: 'human-studio-hd' });
+            return;
+          } catch (err) {
+            if (token !== speaker.token) return;
+            console.warn('Studio QA playback fallback:', err);
+          }
         }
-      }
 
-      // 0.ب. إذا تم تحديد لهجة صراحة أو تطابق النص مع عينة لهجة
-      if (dialect && STUDIO_DIALECTS[dialect]) {
-        if (token !== speaker.token) return;
-        try {
-          notifyEngine('human-studio-hd');
-          await playDialectStudio(dialect, { rate: effectiveRate });
-          logAIEvent({ type: 'voice-out', ok: true, engine: 'human-studio-hd' });
-          return;
-        } catch (err) {
+        if (dialect && STUDIO_DIALECTS[dialect]) {
           if (token !== speaker.token) return;
-          console.warn('Studio explicit dialect playback fallback:', err);
+          try {
+            notifyEngine('human-studio-hd');
+            await playDialectStudio(dialect, { rate: effectiveRate });
+            logAIEvent({ type: 'voice-out', ok: true, engine: 'human-studio-hd' });
+            return;
+          } catch (err) {
+            if (token !== speaker.token) return;
+            console.warn('Studio explicit dialect playback fallback:', err);
+          }
         }
-      }
 
-      const matchedDialectKey = Object.keys(DIALECTS).find(k => {
-        const samples = DIALECTS[k]?.samples || [];
-        return samples.some(s => {
-          const normS = norm(s);
-          return normClean.includes(normS.slice(0, 10)) || normS.includes(normClean.slice(0, 10));
+        const matchedDialectKey = Object.keys(DIALECTS).find(k => {
+          const samples = DIALECTS[k]?.samples || [];
+          return samples.some(s => {
+            const normS = norm(s);
+            return normClean.includes(normS.slice(0, 12)) || normS.includes(normClean.slice(0, 12));
+          });
         });
-      });
-      if (matchedDialectKey && STUDIO_DIALECTS[matchedDialectKey]) {
-        if (token !== speaker.token) return;
-        try {
-          notifyEngine('human-studio-hd');
-          await playDialectStudio(matchedDialectKey, { rate: effectiveRate });
-          logAIEvent({ type: 'voice-out', ok: true, engine: 'human-studio-hd' });
-          return;
-        } catch (err) {
+        if (matchedDialectKey && STUDIO_DIALECTS[matchedDialectKey]) {
           if (token !== speaker.token) return;
-          console.warn('Studio dialect sample playback fallback:', err);
+          try {
+            notifyEngine('human-studio-hd');
+            await playDialectStudio(matchedDialectKey, { rate: effectiveRate });
+            logAIEvent({ type: 'voice-out', ok: true, engine: 'human-studio-hd' });
+            return;
+          } catch (err) {
+            if (token !== speaker.token) return;
+            console.warn('Studio dialect sample playback fallback:', err);
+          }
+        }
+
+        const matchedVoice = VOICES.find(vo => {
+          if (!vo.sample) return false;
+          const normS = norm(vo.sample);
+          return normClean.includes(normS.slice(0, 14)) || normS.includes(normClean.slice(0, 14));
+        });
+        if (matchedVoice && STUDIO_PERSONAS[effectiveVoiceId]) {
+          if (token !== speaker.token) return;
+          try {
+            notifyEngine('human-studio-hd');
+            await playPersonaStudio(effectiveVoiceId, { rate: effectiveRate });
+            logAIEvent({ type: 'voice-out', ok: true, engine: 'human-studio-hd' });
+            return;
+          } catch (err) {
+            if (token !== speaker.token) return;
+            console.warn('Studio persona playback fallback:', err);
+          }
         }
       }
 
-      // 0.ج. فحص تطابق النص مع شخصية استوديو محددة
-      const matchedVoice = VOICES.find(vo => {
-        if (!vo.sample) return false;
-        const normS = norm(vo.sample);
-        return normClean.includes(normS.slice(0, 12)) || normS.includes(normClean.slice(0, 12));
-      });
-      if (matchedVoice && STUDIO_PERSONAS[effectiveVoiceId]) {
+      // ترتيب الأولويات حسب اختيار المستخدم
+      const order = preferredEngine === 'piper-wasm'
+        ? [tryPiperWasm, tryEdgeNatural, tryGroq]
+        : preferredEngine === 'edge-natural'
+          ? [tryEdgeNatural, tryPiperWasm, tryGroq]
+          : preferredEngine === 'groq'
+            ? [tryGroq, tryEdgeNatural, tryPiperWasm]
+            : preferredEngine === 'openai'
+              ? [tryOpenAI, tryGroq, tryEdgeNatural, tryPiperWasm]
+              : [tryOpenAI, tryGroq, tryEdgeNatural, tryPiperWasm];
+
+      for (const runner of order) {
         if (token !== speaker.token) return;
+        try {
+          const ok = await runner();
+          if (ok) return;
+        } catch (err) {
+          if (token !== speaker.token) return;
+          console.warn('TTS tier fallback:', err?.message || err);
+        }
+      }
+
+      // البديل النهائي (فقط عند عدم طلب قراءة نص حرفي)
+      if (!exactText && token === speaker.token) {
         try {
           notifyEngine('human-studio-hd');
           await playPersonaStudio(effectiveVoiceId, { rate: effectiveRate });
           logAIEvent({ type: 'voice-out', ok: true, engine: 'human-studio-hd' });
-          return;
-        } catch (err) {
-          if (token !== speaker.token) return;
-          console.warn('Studio persona playback fallback:', err);
+        } catch (e) {
+          console.warn('Final studio fallback playback error:', e);
         }
-      }
-
-      // 1. مفتاح OpenAI المخصص إن وجد في إعدادات الصوت
-      if (v.openaiKey) {
-        if (token !== speaker.token) return;
-        try {
-          notifyEngine('openai-neural');
-          const openAIVoice = mapToOpenAIVoice(effectiveVoiceId);
-          const audioUrl = await this._openAITTS(clean, v.openaiKey, openAIVoice);
-          if (token !== speaker.token) {
-            if (audioUrl && audioUrl.startsWith('blob:')) {
-              try { URL.revokeObjectURL(audioUrl); } catch (e) {}
-            }
-            return;
-          }
-          await speaker.playUrl(audioUrl, token, effectiveRate);
-          logAIEvent({ type: 'voice-out', ok: true, engine: 'openai-neural' });
-          return;
-        } catch (err) {
-          if (token !== speaker.token) return;
-          console.warn('OpenAI TTS fallback:', err);
-        }
-      }
-
-      // 2. محرك Groq Orpheus Saudi Neural (صوت بشري استوديو حقيقي باللهجة السعودية)
-      if (token !== speaker.token) return;
-      try {
-        notifyEngine('groq-orpheus-saudi');
-        const audioUrl = await this._groqTTS(clean, effectiveVoiceId);
-        if (token !== speaker.token) {
-          if (audioUrl && audioUrl.startsWith('blob:')) {
-            try { URL.revokeObjectURL(audioUrl); } catch (e) {}
-          }
-          return;
-        }
-        await speaker.playUrl(audioUrl, token, effectiveRate);
-        logAIEvent({ type: 'voice-out', ok: true, engine: 'groq-orpheus-saudi' });
-        return;
-      } catch (err) {
-        if (token !== speaker.token) return;
-        console.warn('Groq Orpheus TTS unavailable, switching to human studio fallback:', err.message || err);
-      }
-
-      // 3. البديل البشري الآمن: تشغيل استوديو بشري مسجل للشخصية المختارة حصراً لتفادي أي صوت آلي ميكانيكي إطلاقاً
-      if (token !== speaker.token) return;
-      try {
-        notifyEngine('human-studio-hd');
-        await playPersonaStudio(effectiveVoiceId, { rate: effectiveRate });
-        logAIEvent({ type: 'voice-out', ok: true, engine: 'human-studio-hd' });
-      } catch (e) {
-        console.warn('Final studio fallback playback error:', e);
       }
     })();
 
     return result;
+  }
+
+  /** تحويل نص عربي إلى ملف صوتي قابل للتحميل مجاناً (Groq / OpenAI / Piper WASM) */
+  async synthesizeDownloadableAudio(text, { voiceId, engine = 'auto', onProgress } = {}) {
+    const clean = cleanTextForSpeech(text);
+    if (!clean) throw new Error('يرجى إدخال نص عربي لتحويله إلى صوت.');
+    const effectiveVoiceId = voiceId || this.cfg?.voice?.voiceId || 'fahad';
+    const v = this.cfg?.voice || {};
+
+    if ((engine === 'openai' || engine === 'auto') && v.openaiKey) {
+      const url = await this._openAITTS(clean, v.openaiKey, mapToOpenAIVoice(effectiveVoiceId));
+      const blob = await fetch(url).then(r => r.blob());
+      try { URL.revokeObjectURL(url); } catch { /* ignore */ }
+      return { blob, filename: `traouf-${effectiveVoiceId}.mp3`, engine: 'openai-neural' };
+    }
+
+    if (engine === 'groq' || engine === 'auto') {
+      try {
+        const url = await this._groqTTS(clean, effectiveVoiceId);
+        const blob = await fetch(url).then(r => r.blob());
+        try { URL.revokeObjectURL(url); } catch { /* ignore */ }
+        return { blob, filename: `traouf-${effectiveVoiceId}.wav`, engine: 'groq-orpheus-saudi' };
+      } catch (e) {
+        if (engine === 'groq') throw e;
+      }
+    }
+
+    const blob = await synthesizePiperWasm(clean, { onProgress });
+    return { blob, filename: `traouf-piper-ar.wav`, engine: 'piper-wasm' };
   }
 
   stopSpeaking() {
@@ -934,10 +988,10 @@ export function detectBrowserAudioEngine(cfg = {}) {
   }
 
   return {
-    type: 'chrome-sapi',
-    isNatural: false,
-    name: 'Google Chrome SAPI (نظام ويندوز الصوتي الاحتياطي)',
-    badge: '🟡 متصفح كروم (صوت تركيبي محلي)'
+    type: 'piper-wasm',
+    isNatural: true,
+    name: 'Piper Neural WASM (مجاني ومفتوح المصدر من GitHub)',
+    badge: '🟢 مجاني يعمل بكل المتصفحات (WASM)'
   };
 }
 

@@ -741,8 +741,20 @@ const App = () => {
     setSession(null);
   };
 
-  const [view, setView] = useState('dashboard');
+  const ALLOWED_VIEWS = [
+    'dashboard', 'register', 'new-asset', 'journal', 'transfers', 'maintenance', 'new-transfer',
+    'budget', 'inventory', 'reports', 'new-inventory', 'ai-insights', 'ai-studio',
+    'warehouse', 'depreciation', 'custody', 'employees', 'settings'
+  ];
+  const [view, setView] = useState(() => {
+    try {
+      const saved = localStorage.getItem('traouf_last_view');
+      if (saved && ALLOWED_VIEWS.includes(saved)) return saved;
+    } catch { /* ignore */ }
+    return 'dashboard';
+  });
   useEffect(() => {
+    try { localStorage.setItem('traouf_last_view', view); } catch { /* ignore */ }
     window.scrollTo({ top: 0, behavior: 'instant' });
     mainContentRef.current?.scrollTo({ top: 0 });
     setMobileMenuOpen(false);
@@ -762,21 +774,41 @@ const App = () => {
   const [isChatOpen, setIsChatOpen] = useState(false);
   const [chatMessages, setChatMessages] = useState(() => {
     try {
+      const savedMsgs = localStorage.getItem('traouf_chat_messages');
+      if (savedMsgs) {
+        const parsed = JSON.parse(savedMsgs);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed.slice(-40);
+      }
       const raw = localStorage.getItem('traouf_ai_studio_v1');
       if (raw) {
         const cfg = JSON.parse(raw);
         const name = cfg.name || 'تراؤف AI';
-        return [{ role: 'bot', text: `🇸🇦 يا هلا ومسهلا! أنا «${name}» مستشارك الذكي بجمعية تراؤف. آمرني، وش تبي تعرف عن الأصول والعهد والمستودع والقيود اليوم؟` }];
+        const greet = cfg.appearance?.greeting || `🇸🇦 يا هلا ومسهلا! أنا «${name}» مستشارك الذكي بجمعية تراؤف. آمرني، وش تبي تعرف عن الأصول والعهد والمستودع والقيود اليوم؟`;
+        return [{ role: 'bot', text: greet }];
       }
     } catch(e) {}
     return [{ role: 'bot', text: `🇸🇦 يا هلا ومسهلا! أنا «${localStorage.getItem('aiName') || 'تراؤف AI'}» مستشارك الذكي. كيف أقدر أخدمك اليوم؟` }];
   });
+  useEffect(() => {
+    try { localStorage.setItem('traouf_chat_messages', JSON.stringify(chatMessages.slice(-40))); } catch { /* ignore */ }
+  }, [chatMessages]);
   const [chatInput, setChatInput] = useState('');
 
 
   const [isListening, setIsListening] = useState(false);
   const [isTyping, setIsTyping] = useState(false);
-  const [autoSpeak, setAutoSpeak] = useState(false);
+  const [autoSpeak, setAutoSpeak] = useState(() => {
+    try {
+      const saved = localStorage.getItem('traouf_auto_speak');
+      if (saved !== null) return saved === 'true';
+      const raw = localStorage.getItem('traouf_ai_studio_v1');
+      if (raw) return Boolean(JSON.parse(raw).voice?.enabled);
+    } catch { /* ignore */ }
+    return false;
+  });
+  useEffect(() => {
+    try { localStorage.setItem('traouf_auto_speak', String(autoSpeak)); } catch { /* ignore */ }
+  }, [autoSpeak]);
   const [editingAsset, setEditingAsset] = useState(null);
   const chatEndRef = useRef(null);
 
@@ -841,7 +873,12 @@ const App = () => {
     } catch(e) {}
   }, [warehouseItems]);
 
-  const [warehouseFilter, setWarehouseFilter] = useState('الكل');
+  const [warehouseFilter, setWarehouseFilter] = useState(() => {
+    try { return localStorage.getItem('traouf_warehouse_filter') || 'الكل'; } catch { return 'الكل'; }
+  });
+  useEffect(() => {
+    try { localStorage.setItem('traouf_warehouse_filter', warehouseFilter); } catch { /* ignore */ }
+  }, [warehouseFilter]);
   const [viewAsset, setViewAsset] = useState(null);
   const [viewWarehouse, setViewWarehouse] = useState(null);
   const [importPreview, setImportPreview] = useState(null);
@@ -852,7 +889,12 @@ const App = () => {
   const [custodyImportPreview, setCustodyImportPreview] = useState(null);
   const warehouseImportInputRef = useRef(null);
   const custodyImportInputRef = useRef(null);
-  const [warehouseActiveTab, setWarehouseActiveTab] = useState('items'); // 'items' | 'requests' | 'movements' | 'radar'
+  const [warehouseActiveTab, setWarehouseActiveTab] = useState(() => {
+    try { return localStorage.getItem('traouf_warehouse_tab') || 'items'; } catch { return 'items'; }
+  }); // 'items' | 'requests' | 'movements' | 'radar'
+  useEffect(() => {
+    try { localStorage.setItem('traouf_warehouse_tab', warehouseActiveTab); } catch { /* ignore */ }
+  }, [warehouseActiveTab]);
   const [issueModalItem, setIssueModalItem] = useState(null);
   const [selectedVoucher, setSelectedVoucher] = useState(null);
   const [promptDialog, setPromptDialog] = useState(null);
@@ -943,13 +985,33 @@ const App = () => {
     document.addEventListener('mousedown', handleOutside);
     return () => document.removeEventListener('mousedown', handleOutside);
   }, [showNotifications]);
-  const [journalFilter, setJournalFilter] = useState('all');
+  const [journalFilter, setJournalFilter] = useState(() => {
+    try { return localStorage.getItem('traouf_journal_filter') || 'all'; } catch { return 'all'; }
+  });
+  useEffect(() => {
+    try { localStorage.setItem('traouf_journal_filter', journalFilter); } catch { /* ignore */ }
+  }, [journalFilter]);
   const [journalSearch, setJournalSearch] = useState('');
   const [journalPage, setJournalPage] = useState(1);
   const [selectedJournal, setSelectedJournal] = useState(null);
   const [, setAccountsList] = useState([]);
-  const [fiscalYear, setFiscalYear] = useState('2026');
-  const [currency, setCurrency] = useState('SAR');
+  const FISCAL_YEARS = ['2030', '2029', '2028', '2027', '2026', '2025'];
+  const [fiscalYear, setFiscalYear] = useState(() => {
+    try {
+      const saved = localStorage.getItem('traouf_fiscal_year');
+      if (saved && Number(saved) >= 2025) return saved;
+    } catch { /* ignore */ }
+    return '2026';
+  });
+  useEffect(() => {
+    try { localStorage.setItem('traouf_fiscal_year', fiscalYear); } catch { /* ignore */ }
+  }, [fiscalYear]);
+  const [currency, setCurrency] = useState(() => {
+    try { return localStorage.getItem('traouf_currency') || 'SAR'; } catch { return 'SAR'; }
+  });
+  useEffect(() => {
+    try { localStorage.setItem('traouf_currency', currency); } catch { /* ignore */ }
+  }, [currency]);
   const [showScenarioModal, setShowScenarioModal] = useState(false);
 
   const currencyConfig = {
@@ -961,7 +1023,12 @@ const App = () => {
 
   const currentCurrency = currencyConfig[currency] || currencyConfig.SAR;
   const [erpConnected, setErpConnected] = useState(true);
-  const [chartMode, setChartMode] = useState('hist');
+  const [chartMode, setChartMode] = useState(() => {
+    try { return localStorage.getItem('traouf_chart_mode') || 'hist'; } catch { return 'hist'; }
+  });
+  useEffect(() => {
+    try { localStorage.setItem('traouf_chart_mode', chartMode); } catch { /* ignore */ }
+  }, [chartMode]);
   const [aiProvider, setAiProvider] = useState(localStorage.getItem('aiProvider') || 'groq');
   const [aiName, setAiName] = useState(localStorage.getItem('aiName') || 'تراؤف AI V5.0');
   const [aiIcon, setAiIcon] = useState(localStorage.getItem('aiIcon') || '🤖');
@@ -1247,7 +1314,7 @@ const App = () => {
     } finally {
       setIsTyping(false);
       if (autoSpeak && botResponse) {
-        speak(botResponse, { question: userInput });
+        speak(botResponse, { question: userInput, exactText: true });
       }
       setTimeout(() => chatEndRef.current?.scrollIntoView({ behavior: 'smooth' }), 100);
     }
@@ -4405,6 +4472,9 @@ const renderDepreciation = () => {
 
       const nextSettings = { ...systemSettings, ...updates };
       setSystemSettings(nextSettings);
+      if (updates.fiscal_year && Number(updates.fiscal_year) >= 2025) {
+        setFiscalYear(String(updates.fiscal_year));
+      }
       try { localStorage.setItem('traouf_system_settings', JSON.stringify(nextSettings)); } catch { /* ignore storage error */ }
 
       const parseList = (str) => str.split(',').map(s => s.trim()).filter(s => s);
@@ -5570,10 +5640,23 @@ const renderDepreciation = () => {
               </select>
             </div>
 
-            {/* Fiscal Year */}
-            <div style={{display:'flex', alignItems:'center', background:'var(--thead-bg)', padding:'3px 6px', borderRadius:'9px', border:'1px solid var(--border)'}}>
-              <select value={fiscalYear} onChange={e => { setFiscalYear(e.target.value); showToast(`تم التحويل إلى السنة المالية ${e.target.value}`); }} style={{border:'none', background:'transparent', fontSize:'0.78rem', fontWeight:700, color:'var(--text)', cursor:'pointer', outline:'none'}}>
-                {['2026', '2025', '2024', '2023'].map(y => <option key={y} value={y}>{y}</option>)}
+            {/* Fiscal Year (2025+) */}
+            <div style={{display:'flex', alignItems:'center', background:'var(--thead-bg)', padding:'3px 6px', borderRadius:'9px', border:'1px solid var(--border)'}} title="السنة المالية (تُحفظ تلقائياً)">
+              <select
+                value={fiscalYear}
+                onChange={e => {
+                  const y = e.target.value;
+                  setFiscalYear(y);
+                  setSystemSettings(prev => {
+                    const next = { ...prev, fiscal_year: y };
+                    try { localStorage.setItem('traouf_system_settings', JSON.stringify(next)); } catch { /* ignore */ }
+                    return next;
+                  });
+                  showToast(`تم حفظ السنة المالية ${y}`);
+                }}
+                style={{border:'none', background:'transparent', fontSize:'0.78rem', fontWeight:700, color:'var(--text)', cursor:'pointer', outline:'none'}}
+              >
+                {FISCAL_YEARS.map(y => <option key={y} value={y}>{y}</option>)}
               </select>
             </div>
 
@@ -6072,7 +6155,7 @@ const renderDepreciation = () => {
                   {msg.role === 'bot' && (
                     <button
                       type="button"
-                      onClick={() => speak(msg.text, { question: chatMessages[i - 1]?.text || '' })}
+                      onClick={() => speak(msg.text, { question: chatMessages[i - 1]?.text || '', exactText: true })}
                       style={{background:'transparent', border:'none', cursor:'pointer', color:'var(--brand-teal)', display:'flex', alignItems:'center', gap:'3px', padding:'2px 4px', borderRadius:'4px'}}
                       title="استمع للصوت البشري"
                     >
