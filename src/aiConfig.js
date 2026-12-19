@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { runAutonomousAgents } from './autonomousAgents.js';
 
 /* ------------------------------------------------------------------ *
  *  تراؤف AI — الإعدادات المركزية للذكاء الاصطناعي
@@ -363,6 +364,7 @@ export const TOOL_DEFS = [
   { name: 'getJournalSummary', label: 'قيود اليومية', desc: 'آخر القيود وإجمالي المدين والدائن.', params: '{"query"?, "limit"?}', schema: P({ query: S('نص في البيان أو رقم القيد'), limit: { type: 'integer' } }) },
   { name: 'getTransfers', label: 'التحويلات العينية', desc: 'حركات التحويل حسب الحالة.', params: '{"status"?}', schema: P({ status: S('حالة التحويل') }) },
   { name: 'searchKnowledgeBase', label: 'البحث في اللوائح وقاعدة المعرفة', desc: 'يبحث داخل جميع الملفات واللوائح والأسئلة الشائعة المضافة في استوديو الذكاء.', params: '{"query"?}', schema: P({ query: S('كلمة أو عبارة للبحث داخل اللوائح وقاعدة المعرفة') }) },
+  { name: 'getAutonomousInsights', label: 'مخرجات الوكلاء التحليليين التلقائيين', desc: 'يجلب تحليل الوكلاء التلقائيين اللحظي: الأصول الهالكة المقترحة للبيع بالمزاد، الإضافات والأصناف الجديدة، التنبؤات المالية، تنبيهات المستودع، وشذوذات التدقيق.', params: '{"agent"?}', schema: P({ agent: S('اسم الوكيل الاختياري: disposal أو newItems أو forecast أو warehouse أو audit أو advisor') }) },
   { name: 'navigate', label: 'فتح الصفحات', desc: 'ينقل المستخدم إلى صفحة في النظام بطلبه.', params: '{"page"}', schema: P({ page: S('مفتاح الصفحة مثل register أو custody أو warehouse أو journal أو dashboard') }, ['page']) }
 ];
 
@@ -721,6 +723,18 @@ export function buildDataSnapshot(data, cfg = DEFAULT_CONFIG, view = '') {
     L.push(`- قيود اليومية: ${s.totals.journals} قيداً، إجمالي المدين ${fmtMoney(s.money.jDebit)} والدائن ${fmtMoney(s.money.jCredit)} (${s.money.balanced ? 'متوازنة ✅' : 'غير متوازنة ⚠️'}). آخر القيود: ${last || 'لا يوجد'}.`);
   }
   if (dc.transfers) L.push(`- التحويلات العينية: ${s.totals.transfers} (${Object.entries(s.trByStatus).map(([k, v]) => `${k}: ${v}`).join('، ') || 'لا يوجد'}).`);
+  try {
+    const auto = runAutonomousAgents({
+      assets: data.assets || [],
+      warehouseItems: data.warehouseItems || [],
+      journals: data.journals || [],
+      transfers: data.transfers || [],
+      employees: data.employees || []
+    });
+    L.push(`- مخرجات الوكلاء التحليليين التلقائيين (درجة الصحة ${auto.advisor.healthScore}/100):`);
+    L.push(`  • أصول هالكة مقترحة للبيع أو الاستبعاد: ${auto.disposal.fullyDepCount} أصلاً (تكلفة تاريخية ${fmtMoney(auto.disposal.totalFullyDepOrigCost)}، عائد بيع تقديري ${fmtMoney(auto.disposal.estimatedResaleTotal)}، منها ${auto.disposal.auctionCandidatesCount} مؤهلاً للمزاد).`);
+    L.push(`  • إضافات رأسمالية جديدة: ${auto.newItems.additionsCount} إضافة بقيمة ${fmtMoney(auto.newItems.totalAdditionsValue)} — شذوذات تصنيف مكتشفة: ${auto.audit.misclassifiedCount}.`);
+  } catch { /* ignore */ }
   return L.join('\n');
 }
 
@@ -855,6 +869,40 @@ export function runLocalTool(name, args = {}, data = {}, cfg = DEFAULT_CONFIG, h
           إجمالي_الأسئلة: faqs.length,
           المستندات_المطابقة: matchedDocs,
           الأسئلة_المطابقة: matchedFaqs
+        };
+      }
+      case 'getAutonomousInsights': {
+        const rep = runAutonomousAgents({
+          assets: data.assets || [],
+          warehouseItems: data.warehouseItems || [],
+          journals: data.journals || [],
+          transfers: data.transfers || [],
+          employees: data.employees || []
+        });
+        const key = String(args.agent || '').trim();
+        if (key && rep[key]) {
+          if (key === 'disposal') {
+            return {
+              ملخص: { هالك_بالكامل: rep.disposal.fullyDepCount, قريب_من_الهلاك: rep.disposal.nearEndCount, مؤهل_للمزاد: rep.disposal.auctionCandidatesCount, عائد_البيع_التقديري: rep.disposal.estimatedResaleTotal },
+              أبرز_الأصول: rep.disposal.items.slice(0, max)
+            };
+          }
+          if (key === 'newItems') {
+            return {
+              ملخص: { عدد_الإضافات: rep.newItems.additionsCount, قيمة_الإضافات: rep.newItems.totalAdditionsValue, عهد_حديثة_2025: rep.newItems.recentCustodyCount },
+              أبرز_الإضافات: rep.newItems.capitalAdditions.slice(0, max)
+            };
+          }
+          return rep[key];
+        }
+        return {
+          درجة_الصحة: rep.advisor.healthScore,
+          البيع_والتصريف: { هالك_بالكامل: rep.disposal.fullyDepCount, قريب_من_الهلاك: rep.disposal.nearEndCount, مؤهل_للمزاد: rep.disposal.auctionCandidatesCount, عائد_تقديري: rep.disposal.estimatedResaleTotal, أمثلة: rep.disposal.fullyDepreciated.slice(0, 5) },
+          الأصناف_الجديدة: { عدد_الإضافات: rep.newItems.additionsCount, القيمة: rep.newItems.totalAdditionsValue, أمثلة: rep.newItems.capitalAdditions.slice(0, 5) },
+          التنبؤ_المالي: { الإهلاك_السنوي: rep.forecast.annualDepRunRate, القيمة_بعد_سنة: rep.forecast.projectedNBV12m, ميزانية_الإحلال: rep.forecast.estimatedReplacementBudget, فجوة_التمويل: rep.forecast.netFundingGap },
+          المستودع: { حرج: rep.warehouse.criticalLowCount, فائض: rep.warehouse.surplusCount, قيد_المراجعة: rep.warehouse.inAuditCount },
+          التدقيق: { شذوذات_التصنيف: rep.audit.misclassifiedAssets, جودة_البيانات: rep.audit.dataQualityScore, قيود_متوازنة: rep.audit.journalsSummary.balanced },
+          التوصيات: rep.advisor.actions.slice(0, 6)
         };
       }
       case 'navigate': {

@@ -1,5 +1,6 @@
 import { supabase } from './supabaseClient.js';
 import { AIService } from './aiService.js';
+import { runAutonomousAgents } from './autonomousAgents.js';
 
 export class AnalyticsService {
   constructor(apiKey, provider = "groq") {
@@ -77,15 +78,20 @@ export class AnalyticsService {
       
       const currentYear = new Date().getFullYear();
 
-      // Stock Runout Predictions (Naive velocity assumption)
-      const stockRunout = stock.filter(s => s.quantity <= s.min_quantity * 1.5 && s.quantity > 0).map(s => ({
-        item: s.name,
-        risk: 'عالي',
-        estimated_days_left: Math.floor(Math.random() * 14) + 1 // Mocking velocity
-      }));
+      // Stock Runout Predictions (deterministic coverage ratio)
+      const stockRunout = (stock || []).filter(s => s.quantity <= s.min_quantity * 1.5 && s.quantity > 0).map(s => {
+        const minQ = Math.max(1, Number(s.min_quantity) || 1);
+        const qty = Number(s.quantity) || 0;
+        const estimatedDays = Math.max(1, Math.round((qty / minQ) * 14));
+        return {
+          item: s.name,
+          risk: qty <= minQ ? 'حرج' : 'عالي',
+          estimated_days_left: estimatedDays
+        };
+      });
 
       // Asset Replacement Priority
-      const replacementPriority = assets.filter(a => {
+      const replacementPriority = (assets || []).filter(a => {
         if (!a.purchase_date) return false;
         const age = currentYear - new Date(a.purchase_date).getFullYear();
         return age >= (Number(a.useful_life) || 5);
@@ -96,18 +102,21 @@ export class AnalyticsService {
         reason: 'تجاوز العمر الافتراضي'
       }));
 
-      // Maintenance Risk (Randomized for demo since we lack maintenance history table currently)
-      const maintenanceRisk = assets.slice(0, 2).map(a => ({
-        asset: a.name,
-        risk_level: 'متوسط',
-        recommendation: 'فحص وقائي خلال 30 يوم'
-      }));
+      // Maintenance Risk (deterministic selection by asset status/age)
+      const maintenanceRisk = (assets || [])
+        .filter(a => /صيانة|متوقف|تالف/.test(String(a.status || '')) || (a.purchase_date && currentYear - new Date(a.purchase_date).getFullYear() >= 4))
+        .slice(0, 5)
+        .map(a => ({
+          asset: a.name,
+          risk_level: /تالف|متوقف/.test(String(a.status || '')) ? 'عالي' : 'متوسط',
+          recommendation: 'فحص وقائي خلال 30 يوم'
+        }));
 
       return {
         stockRunout,
         replacementPriority,
         maintenanceRisk,
-        estimatedBudgetNeeded: stockRunout.length * 5000 + replacementPriority.length * 20000
+        estimatedBudgetNeeded: stockRunout.length * 15000 + replacementPriority.length * 20000
       };
     } catch (e) {
       console.error("Prediction Error:", e);
@@ -115,8 +124,63 @@ export class AnalyticsService {
     }
   }
 
-  // 3. AI Executive Summary based on computed analytics
-  async generateAIExecutiveSummary() {
+  // 3. AI Executive Summary powered by the 6 real-time autonomous agents
+  async generateAIExecutiveSummary(liveDataset = null) {
+    if (liveDataset && Array.isArray(liveDataset.assets)) {
+      const report = runAutonomousAgents(liveDataset);
+      const { disposal, newItems, forecast, warehouse, audit, advisor } = report;
+
+      const topDisposal = disposal.fullyDepreciated.slice(0, 6).map(a => `${a.id} ${a.name} (${Math.round(a.cost).toLocaleString()} ر.س — ${a.recommendation})`).join('؛ ');
+      const topNew = newItems.capitalAdditions.slice(0, 6).map(a => `${a.id} ${a.name} (${Math.round(a.additionValue).toLocaleString()} ر.س)`).join('؛ ');
+      const topAnomalies = audit.misclassifiedAssets.map(m => `${m.id} ${m.name} (مصنّف ${m.currentCategory} والأصح ${m.suggestedCategory})`).join('؛ ');
+
+      const prompt = `
+أنت مستشار مالي ومحلل بيانات خبير في جمعية تراؤف لرعاية الأيتام.
+تم تزويدك بنتائج **الوكلاء التحليليين الستة التلقائيين** للسنة المالية ${report.meta.fiscalYear}.
+اكتب "موجزاً تنفيذياً ذكياً" منظماً ومختصراً باللغة العربية الفصيحة الواضحة مع تشكيل مصطلحات العُهَد (عُهْدَة / عُهَد) عند ذكرها:
+1. نظرة عامة على صحة المنصة (${advisor.healthScore}/100).
+2. أبرز الأصول الهالكة المرشحة للبيع بالمزاد أو الاستبعاد.
+3. أبرز الإضافات والأصناف الجديدة المرصودة تلقائياً.
+4. التنبؤ المالي للسنة القادمة ${forecast.nextFiscalYear} وفجوة ميزانية الإحلال.
+5. أهم 3 قرارات تنفيذية فورية للإدارة.
+
+[مخرجات الوكلاء الحية]:
+- وكيل التصريف والبيع: ${disposal.fullyDepCount} أصلاً مستهلكاً دفترياً بالكامل (تكلفة تاريخية ${disposal.totalFullyDepOrigCost.toLocaleString()} ر.س)، منها ${disposal.auctionCandidatesCount} مؤهلاً للطرح بالمزاد بعائد استردادي تقديري ${disposal.estimatedResaleTotal.toLocaleString()} ر.س، و${disposal.nearEndCount} قريباً من الهلاك. أمثلة: ${topDisposal || 'لا يوجد'}.
+- وكيل الأصناف الجديدة: ${newItems.additionsCount} إضافة رأسمالية بقيمة ${newItems.totalAdditionsValue.toLocaleString()} ر.س و${newItems.recentCustodyCount} عُهْدَة حديثة (2025+). أبرز الإضافات: ${topNew || 'لا يوجد'}.
+- وكيل التنبؤ المالي: التكلفة التاريخية ${forecast.totalCost.toLocaleString()} ر.س، القيمة الدفترية الحالية ${forecast.totalNBV.toLocaleString()} ر.س، الإهلاك السنوي المتوقع ${forecast.annualDepRunRate.toLocaleString()} ر.س، القيمة الدفترية المتوقعة بعد 12 شهراً ${forecast.projectedNBV12m.toLocaleString()} ر.س، ميزانية الإحلال المقدّرة ${forecast.estimatedReplacementBudget.toLocaleString()} ر.س، وصافي الفجوة التمويلية ${forecast.netFundingGap.toLocaleString()} ر.س.
+- وكيل المستودع (RADAR): ${warehouse.totalItems} صنفاً (${warehouse.totalUnits} وحدة)، ${warehouse.criticalLowCount} عند حد إعادة الطلب، ${warehouse.surplusCount} فائض قابل للتدوير، ${warehouse.inAuditCount} قيد المراجعة.
+- وكيل التدقيق والشذوذات: جودة البيانات ${audit.dataQualityScore}%، توازن القيود ${audit.journalsSummary.balanced ? 'متوازنة 100%' : 'غير متوازنة'} (${audit.journalsSummary.total} قيداً)، شذوذات التصنيف ${audit.misclassifiedCount}: ${topAnomalies || 'لا يوجد'}.
+- أكثر موظف في العُهَد: ${audit.topCustodians[0] ? `${audit.topCustodians[0].name} (${audit.topCustodians[0].count} عُهْدَة)` : 'غير متوفر'}.
+
+لا تستخدم Tool Calling، واعتمد فقط على هذه الأرقام الدقيقة. استخدم Markdown منظم.
+`;
+
+      const response = await this.ai.sendChat([{ role: 'user', content: prompt }], false);
+      return {
+        report: response.content,
+        autonomousReport: report,
+        rawAnalytics: {
+          totalAssetsCount: audit.fixedAssetsCount,
+          totalCost: forecast.totalCost,
+          totalAccumulatedDepreciation: forecast.totalAccDep,
+          totalNetBookValue: forecast.totalNBV,
+          missingCustody: audit.missingCustodyCount,
+          missingLocation: audit.missingLocationCount,
+          dataQualityScore: audit.dataQualityScore,
+          stockCount: warehouse.totalItems,
+          deadStock: disposal.damagedCount,
+          fastMovingStock: warehouse.criticalLowCount,
+          outOfStock: warehouse.criticalLow.filter(w => w.qty === 0).length
+        },
+        rawPredictions: {
+          stockRunout: warehouse.criticalLow,
+          replacementPriority: disposal.fullyDepreciated,
+          maintenanceRisk: disposal.nearEndOfLife,
+          estimatedBudgetNeeded: forecast.estimatedReplacementBudget
+        }
+      };
+    }
+
     const analytics = await this.calculateAnalytics();
     const predictions = await this.calculatePredictions();
 

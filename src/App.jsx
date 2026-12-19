@@ -1,6 +1,6 @@
 import { AIService } from './aiService.js';
 import { NAV_PAGES } from './aiConfig.js';
-import { AnalyticsService } from './analyticsService.js';
+import { runAutonomousAgents } from './autonomousAgents.js';
 import React, { useState, useMemo, useEffect, useRef, lazy, Suspense } from 'react';
 import { 
   LayoutGrid, Box, FileText, Shuffle, PieChart, ClipboardList, Settings, BarChart3, Database,
@@ -26,6 +26,7 @@ import CommandPalette from './CommandPalette';
 import ExecutiveVoiceBriefing from './ExecutiveVoiceBriefing';
 import DoubleEntryLedgerFlow from './DoubleEntryLedgerFlow';
 const AIStudio = lazy(() => import('./AIStudio'));
+const AutonomousAnalyticsHub = lazy(() => import('./AutonomousAnalyticsHub'));
 const BarcodePrintModal = lazy(() => import('./BarcodePrintModal'));
 const MaterialIssuePrintModal = lazy(() => import('./MaterialIssuePrintModal'));
 const AssetDigitalTwinModal = lazy(() => import('./AssetDigitalTwinModal'));
@@ -1732,6 +1733,17 @@ const App = () => {
     }), { cost: 0, dep: 0, nbv: 0 });
   }, [accountingEngine]);
 
+  const autonomousSnapshot = useMemo(() => {
+    return runAutonomousAgents({
+      assets,
+      warehouseItems,
+      journals,
+      transfers,
+      employees: employeesList,
+      fiscalYear
+    });
+  }, [assets, warehouseItems, journals, transfers, employeesList, fiscalYear]);
+
   const chartData = {
     labels: accountingEngine.slice(0, 8).map(a => a.name.substring(0, 15)),
     datasets: chartMode === 'hist' ? [
@@ -1806,7 +1818,7 @@ const App = () => {
         </div>
 
         {/* Executive Voice Briefing */}
-        <div style={{ marginBottom: '1.5rem' }}>
+        <div style={{ marginBottom: '1.25rem' }}>
           <ExecutiveVoiceBriefing
             totals={totals}
             assetsCount={accountingEngine.length}
@@ -1815,6 +1827,58 @@ const App = () => {
             currencySymbol={currentCurrency.symbol}
             activeRate={activeRate}
           />
+        </div>
+
+        {/* Live 6-Agent Autonomous Radar Strip (Zero-Intervention) */}
+        <div
+          className="card"
+          data-testid="dashboard-autonomous-radar"
+          style={{
+            marginBottom: '1.5rem',
+            padding: '1rem 1.25rem',
+            border: '1px solid rgba(13, 148, 136, 0.35)',
+            background: 'linear-gradient(135deg, rgba(13, 148, 136, 0.08), rgba(16, 185, 129, 0.04))'
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '0.8rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', flexWrap: 'wrap' }}>
+              <span style={{ width: 9, height: 9, borderRadius: '50%', background: '#10b981', boxShadow: '0 0 8px #10b981', display: 'inline-block' }} />
+              <strong style={{ fontSize: '0.94rem' }}>رادار الوكلاء التحليليين اللحظي (6 وكلاء يعملون تلقائياً بدون تدخل)</strong>
+              <span style={{ fontSize: '0.72rem', fontWeight: 800, color: '#10b981', background: 'rgba(16, 185, 129, 0.14)', padding: '2px 9px', borderRadius: '999px' }}>
+                صحة المحفظة: {autonomousSnapshot.advisor.healthScore}/100
+              </span>
+            </div>
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => setView('ai-insights')}
+              style={{ fontSize: '0.78rem', padding: '0.45rem 0.9rem', background: 'linear-gradient(135deg, var(--brand-teal), #10b981)', border: 'none' }}
+            >
+              فتح مركز الوكلاء التنبؤي ←
+            </button>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(195px, 1fr))', gap: '0.65rem' }}>
+            <div onClick={() => setView('ai-insights')} style={{ cursor: 'pointer', padding: '0.65rem 0.85rem', borderRadius: '10px', background: 'var(--card-bg)', borderRight: '3px solid #ef4444' }}>
+              <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: 700 }}>🏷️ هالكة ومقترحة للبيع</div>
+              <div style={{ fontSize: '1.08rem', fontWeight: 900, color: '#ef4444' }}>{autonomousSnapshot.disposal.fullyDepCount} أصل</div>
+              <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>عائد تقديري {(autonomousSnapshot.disposal.estimatedResaleTotal / 1000).toFixed(0)} ألف ر.س</div>
+            </div>
+            <div onClick={() => setView('ai-insights')} style={{ cursor: 'pointer', padding: '0.65rem 0.85rem', borderRadius: '10px', background: 'var(--card-bg)', borderRight: '3px solid #0ea5e9' }}>
+              <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: 700 }}>🆕 إضافات وأصناف جديدة</div>
+              <div style={{ fontSize: '1.08rem', fontWeight: 900, color: '#0ea5e9' }}>{autonomousSnapshot.newItems.additionsCount} إضافة</div>
+              <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>بقيمة {(autonomousSnapshot.newItems.totalAdditionsValue / 1e6).toFixed(2)} مليون ر.س</div>
+            </div>
+            <div onClick={() => setView('ai-insights')} style={{ cursor: 'pointer', padding: '0.65rem 0.85rem', borderRadius: '10px', background: 'var(--card-bg)', borderRight: '3px solid #f59e0b' }}>
+              <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: 700 }}>📦 تنبيهات المستودع RADAR</div>
+              <div style={{ fontSize: '1.08rem', fontWeight: 900, color: '#f59e0b' }}>{autonomousSnapshot.warehouse.criticalLowCount} حرج</div>
+              <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>{autonomousSnapshot.warehouse.surplusCount} فائض قابل للتدوير</div>
+            </div>
+            <div onClick={() => setView('ai-insights')} style={{ cursor: 'pointer', padding: '0.65rem 0.85rem', borderRadius: '10px', background: 'var(--card-bg)', borderRight: '3px solid #0d9488' }}>
+              <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: 700 }}>🛡️ شذوذات التدقيق</div>
+              <div style={{ fontSize: '1.08rem', fontWeight: 900, color: '#0d9488' }}>{autonomousSnapshot.audit.misclassifiedCount} تصنيف</div>
+              <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>جودة البيانات {autonomousSnapshot.audit.dataQualityScore}%</div>
+            </div>
+          </div>
         </div>
 
         {/* Executive Quick Actions Dock */}
@@ -3460,29 +3524,6 @@ const App = () => {
   };
 
   
-  const [aiReport, setAiReport] = useState(null);
-  const [isGeneratingReport, setIsGeneratingReport] = useState(false);
-
-    const [analyticsData, setAnalyticsData] = useState(null);
-  const generateSmartReport = async () => {
-    setIsGeneratingReport(true);
-    showToast('جاري حساب المعطيات وتوليد التقرير التنفيذي...');
-    try {
-      const aiApiKey = localStorage.getItem('aiApiKey') || '';
-      const analytics = new AnalyticsService(aiApiKey, localStorage.getItem('aiProvider') || 'groq');
-      const result = await analytics.generateAIExecutiveSummary();
-      setAiReport(result.report);
-      setAnalyticsData({
-        stats: result.rawAnalytics,
-        preds: result.rawPredictions
-      });
-      showToast('تم تحديث التحليلات والتنبؤات بنجاح!');
-    } catch(err) {
-      showToast('فشل توليد التقرير: ' + err.message);
-    }
-    setIsGeneratingReport(false);
-  };
-
   const renderAIStudio = () => (
     <Suspense fallback={<div className="card" style={{ padding: '2.5rem', textAlign: 'center', color: 'var(--text-muted)' }}>جاري تحميل استوديو الذكاء الاصطناعي...</div>}>
       <AIStudio 
@@ -3507,86 +3548,22 @@ const App = () => {
     </Suspense>
   );
 
-  const renderAIInsights = () => {
-    // Fallback to basic calculations if analyticsData not yet fetched
-    const lowStockItems = analyticsData ? analyticsData.preds.stockRunout : warehouseItems.filter(w => w.qty <= w.minQty);
-    const anomalyDepreciation = analyticsData
-      ? analyticsData.preds.replacementPriority
-      : assets.filter(a =>
-          (a.status === 'نشط' || !a.status) &&
-          (Number(a.cost) || 0) > 0 &&
-          !/أراض|اراض/.test(a.category || '') &&
-          !/^(اجمالي|إجمالي|المجموع)/.test((a.name || '').trim()) &&
-          (Number(a.usefulLife ?? a.useful_life ?? a.life) || 0) < 1
-        );
-    
-    return (
-    <div className="view-anim">
-      <div style={{display:'flex', justifyContent:'space-between', alignItems:'flex-end', marginBottom:'2rem'}}>
-        <div>
-          <h2 style={{fontSize:'1.5rem', marginBottom:'0.5rem', display:'flex', alignItems:'center', gap:'0.5rem'}}><Sparkles color="var(--accent)" /> التحليلات الذكية (AI Analytics)</h2>
-          <p style={{color:'var(--text-muted)', fontSize:'0.85rem'}}>ملخص تنفيذي مدعوم بالذكاء الاصطناعي لحالة الأصول والمستودعات والتنبؤ بالمخاطر.</p>
-        </div>
-        <button className="btn btn-primary" onClick={generateSmartReport} disabled={isGeneratingReport} style={{background:'linear-gradient(135deg, var(--brand-teal), var(--brand-green))', border:'none'}}>
-          {isGeneratingReport ? <RefreshCw size={18} className="spin" /> : <Brain size={18} />} {isGeneratingReport ? 'جاري التحليل...' : 'توليد ملخص تنفيذي ذكي'}
-        </button>
-      </div>
-
-      {aiReport && (
-        <div className="card" style={{marginBottom: '2rem', border: '1px solid var(--accent)', background: 'rgba(139, 92, 246, 0.05)'}}>
-          <h3 style={{display:'flex', alignItems:'center', gap:'0.5rem', color:'var(--accent)', marginBottom:'1rem'}}><MessageSquare size={18}/> الملخص التنفيذي (AI)</h3>
-          <div style={{lineHeight:'1.8', color:'var(--text)', whiteSpace: 'pre-wrap', fontSize:'0.95rem'}}>{aiReport}</div>
-        </div>
-      )}
-
-      {analyticsData ? (
-        <div style={{display:'flex', flexDirection:'column', gap:'2rem'}}>
-          <div>
-             <h3 style={{marginBottom:'1rem', fontSize:'1.1rem'}}>مؤشرات المخاطر والتنبؤات</h3>
-             <div className="summary-grid" style={{gridTemplateColumns: 'repeat(3, 1fr)'}}>
-                <div className="card" style={{borderTop:'4px solid #ef4444'}}>
-                  <div className="val-sub">أصناف مهددة بالنفاد</div>
-                  <div className="val-big" style={{color:'#ef4444'}}>{analyticsData.preds.stockRunout.length} <span style={{fontSize:'1rem'}}>صنف</span></div>
-                  <div className="val-sub">استهلاك أعلى من المعدل الطبيعي. يتوقع النفاد قريباً.</div>
-                </div>
-                <div className="card" style={{borderTop:'4px solid #f59e0b'}}>
-                  <div className="val-sub">أولوية استبدال حرجة</div>
-                  <div className="val-big" style={{color:'#f59e0b'}}>{analyticsData.preds.replacementPriority.length} <span style={{fontSize:'1rem'}}>أصل</span></div>
-                  <div className="val-sub">أصول تجاوزت العمر الافتراضي أو تكلفة صيانتها مرتفعة.</div>
-                </div>
-                <div className="card" style={{borderTop:'4px solid #10b981'}}>
-                  <div className="val-sub">الميزانية التقديرية (تنبؤ)</div>
-                  <div className="val-big" style={{color:'#10b981'}}>{analyticsData.preds.estimatedBudgetNeeded.toLocaleString()} <span style={{fontSize:'1rem'}}>ر.س</span></div>
-                  <div className="val-sub">ميزانية مقترحة للربع القادم بناءً على الاحتياج والإحلال.</div>
-                </div>
-             </div>
-          </div>
-        </div>
-      ) : (
-        <div>
-          <h3 style={{marginBottom:'1rem', fontSize:'1.1rem'}}>مؤشرات المخاطر والتنبؤات (Anomaly Detection)</h3>
-          <div className="summary-grid" style={{gridTemplateColumns: 'repeat(3, 1fr)'}}>
-            <div className="card" style={{borderTop:'4px solid #ef4444'}}>
-              <div className="val-sub">نواقص المستودع المتوقعة</div>
-              <div className="val-big" style={{color:'#ef4444'}}>{lowStockItems.length} <span style={{fontSize:'1rem'}}>صنف</span></div>
-              <div className="val-sub">انخفضت دون الحد الأدنى. الرجاء توليد الملخص لحساب المتبقي.</div>
-            </div>
-            <div className="card" style={{borderTop:'4px solid #f59e0b'}}>
-              <div className="val-sub">أصول بدون نسبة إهلاك واضحة</div>
-              <div className="val-big" style={{color:'#f59e0b'}}>{anomalyDepreciation.length} <span style={{fontSize:'1rem'}}>أصل</span></div>
-              <div className="val-sub">بيانات غير مكتملة تؤثر على حساب القيمة الدفترية.</div>
-            </div>
-            <div className="card" style={{borderTop:'4px solid #10b981'}}>
-              <div className="val-sub">صافي القيمة الدفترية الحالية (NBV)</div>
-              <div className="val-big" style={{color:'#10b981'}}>{totals.nbv.toLocaleString(undefined, { maximumFractionDigits: 2 })} <span style={{fontSize:'1rem', whiteSpace:'nowrap'}}>ر.س</span></div>
-              <div className="val-sub">محسوبة لحظياً من إجمالي التكلفة ({totals.cost.toLocaleString(undefined, { maximumFractionDigits: 2 })} ر.س) مطروحاً منها مجمع الإهلاك.</div>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
-    );
-  };
+  const renderAIInsights = () => (
+    <Suspense fallback={<div className="card" style={{ padding: '2.5rem', textAlign: 'center', color: 'var(--text-muted)' }}>جاري تشغيل الوكلاء التحليليين الستة...</div>}>
+      <AutonomousAnalyticsHub
+        assets={assets}
+        warehouseItems={warehouseItems}
+        journals={journals}
+        transfers={transfers}
+        employees={employeesList}
+        fiscalYear={fiscalYear}
+        onNavigate={setView}
+        showToast={showToast}
+        aiApiKey={aiApiKey}
+        aiProvider={aiProvider}
+      />
+    </Suspense>
+  );
 
 
 const renderGeneralReports = () => {
