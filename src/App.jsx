@@ -3,6 +3,7 @@ import { NAV_PAGES } from './aiConfig.js';
 import { runAutonomousAgents } from './autonomousAgents.js';
 import { parseUploadedFile } from './fileParser.js';
 import { stopAllSpeech } from './voiceLibrary.js';
+import { maskPersonName, sanitizeAssetRecord, sanitizeEmployeeRecord } from './privacyUtils.js';
 import React, { useState, useMemo, useEffect, useRef, lazy, Suspense } from 'react';
 import { 
   LayoutGrid, Box, FileText, Shuffle, PieChart, ClipboardList, Settings, BarChart3, Database,
@@ -1721,11 +1722,13 @@ const App = () => {
       try {
         const parsed = JSON.parse(saved);
         if (parsed && parsed.length > 0 && !parsed.some(a => a.id === 'AST-001' && (a.name || '').includes('XPS'))) {
-          return parsed.filter(a => !deletedAssetIds.includes(a.id) && !deletedAssetIds.includes(a.db_id) && !deletedAssetIds.includes(a.code));
+          return parsed
+            .filter(a => !deletedAssetIds.includes(a.id) && !deletedAssetIds.includes(a.db_id) && !deletedAssetIds.includes(a.code))
+            .map(sanitizeAssetRecord);
         }
       } catch(e) {}
     }
-    const allReal = [...realAssetsData, ...realCustodyData];
+    const allReal = [...realAssetsData, ...realCustodyData].map(sanitizeAssetRecord);
     return allReal.filter(a => !deletedAssetIds.includes(a.id) && !deletedAssetIds.includes(a.code));
   });
 
@@ -1782,13 +1785,13 @@ const App = () => {
           warranty: item.warranty_details || 'سنتين',
           isExpense: false
         }));
-        setAssets(mappedAssets);
+        setAssets(mappedAssets.map(sanitizeAssetRecord));
       } else {
-        const allReal = [...realAssetsData, ...realCustodyData];
+        const allReal = [...realAssetsData, ...realCustodyData].map(sanitizeAssetRecord);
         setAssets(allReal.filter(a => !deletedAssetIds.includes(a.id) && !deletedAssetIds.includes(a.code)));
       }
     } else {
-      const allReal = [...realAssetsData, ...realCustodyData];
+      const allReal = [...realAssetsData, ...realCustodyData].map(sanitizeAssetRecord);
       setAssets(allReal.filter(a => !deletedAssetIds.includes(a.id) && !deletedAssetIds.includes(a.code)));
     }
 
@@ -1865,9 +1868,9 @@ const App = () => {
     const { data: empData } = await supabase.from('employees').select('*').order('created_at', { ascending: false });
     const deletedEmpIds = JSON.parse(localStorage.getItem('deletedEmployeeIds') || '[]');
     if (empData && empData.length > 0) {
-      setEmployeesList(empData.filter(e => !deletedEmpIds.includes(e.id) && !deletedEmpIds.includes(e.employee_id)));
+      setEmployeesList(empData.filter(e => !deletedEmpIds.includes(e.id) && !deletedEmpIds.includes(e.employee_id)).map(sanitizeEmployeeRecord));
     } else {
-      setEmployeesList(realEmployeesData.filter(e => !deletedEmpIds.includes(e.id) && !deletedEmpIds.includes(e.employee_id)));
+      setEmployeesList(realEmployeesData.filter(e => !deletedEmpIds.includes(e.id) && !deletedEmpIds.includes(e.employee_id)).map(sanitizeEmployeeRecord));
     }
 
     const { data: invData } = await supabase.from('inventory_campaigns').select('*').order('created_at', { ascending: false });
@@ -4554,11 +4557,13 @@ const renderDepreciation = () => {
       try {
         const parsed = JSON.parse(saved);
         if (parsed && parsed.length > 0) {
-          return parsed.filter(e => !deletedEmpIds.includes(e.id) && !deletedEmpIds.includes(e.employee_id));
+          return parsed
+            .filter(e => !deletedEmpIds.includes(e.id) && !deletedEmpIds.includes(e.employee_id))
+            .map(sanitizeEmployeeRecord);
         }
       } catch(e) {}
     }
-    return realEmployeesData.filter(e => !deletedEmpIds.includes(e.id) && !deletedEmpIds.includes(e.employee_id));
+    return realEmployeesData.filter(e => !deletedEmpIds.includes(e.id) && !deletedEmpIds.includes(e.employee_id)).map(sanitizeEmployeeRecord);
   });
 
   useEffect(() => {
@@ -4592,11 +4597,11 @@ const renderDepreciation = () => {
     const { data, error } = await supabase.from('employees').select('*').order('created_at', { ascending: false });
     const deletedEmpIds = JSON.parse(localStorage.getItem('deletedEmployeeIds') || '[]');
     if (!error && data && data.length > 0) {
-      setEmployeesList(data.filter(e => !deletedEmpIds.includes(e.id) && !deletedEmpIds.includes(e.employee_id)));
+      setEmployeesList(data.filter(e => !deletedEmpIds.includes(e.id) && !deletedEmpIds.includes(e.employee_id)).map(sanitizeEmployeeRecord));
     } else {
       setEmployeesList(prev => {
-        if (prev && prev.length > 0) return prev;
-        return realEmployeesData.filter(e => !deletedEmpIds.includes(e.id) && !deletedEmpIds.includes(e.employee_id));
+        if (prev && prev.length > 0) return prev.map(sanitizeEmployeeRecord);
+        return realEmployeesData.filter(e => !deletedEmpIds.includes(e.id) && !deletedEmpIds.includes(e.employee_id)).map(sanitizeEmployeeRecord);
       });
     }
     setLoadingEmployees(false);
@@ -4606,7 +4611,7 @@ const renderDepreciation = () => {
     e.preventDefault();
     const fd = new FormData(e.target);
     const empData = {
-      full_name: fd.get('full_name'),
+      full_name: maskPersonName(fd.get('full_name')),
       employee_id: fd.get('employee_id'),
       email: fd.get('email'),
       password: fd.get('password'),

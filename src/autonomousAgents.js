@@ -5,6 +5,8 @@
  *  تنبؤات المستودع (RADAR)، التدقيق والشذوذات، والتوصيات التنفيذية.
  * ------------------------------------------------------------------ */
 
+import { maskPersonName } from './privacyUtils.js';
+
 const num = (v) => {
   const x = Number(v);
   return Number.isFinite(x) ? x : 0;
@@ -272,7 +274,7 @@ export function runAutonomousAgents({
     id: c.id || c.code || '—',
     name: c.name || 'عُهْدَة',
     category: c.category || 'غير مصنف',
-    custody: c.custody || 'غير محدد',
+    custody: maskPersonName(c.custody || 'غير محدد'),
     department: c.department || 'غير محدد',
     date: c.date || '—',
     cost: num(c.cost),
@@ -473,7 +475,7 @@ export function runAutonomousAgents({
   for (const c of custodyItems) {
     const st = c.status || 'نشط';
     custodyStatusMap[st] = (custodyStatusMap[st] || 0) + 1;
-    const emp = String(c.custody || '').trim();
+    const emp = maskPersonName(c.custody);
     if (!emp || /غير محدد|غير مخصص/.test(emp)) continue;
     custodyMap[emp] = custodyMap[emp] || { name: emp, count: 0, value: 0 };
     custodyMap[emp].count += 1;

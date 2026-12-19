@@ -60,7 +60,7 @@ export default function AIStudio({
     try { return localStorage.getItem('traouf_auto_tune_voice') !== 'false'; } catch { return true; }
   });
   const [speakingKey, setSpeakingKey] = useState('');
-  const [ttsInput, setTtsInput] = useState('أكثر موظف عنده عُهَد هو نَوْف عبيد ذياب الحربي بـ 107 عُهْدَة. جميع الأصول والعُهَد واللوائح التنظيمية في جمعية تراؤف محدثة وجاهزة للمراجعة.');
+  const [ttsInput, setTtsInput] = useState('أكثر موظف عنده عُهَد هو نَوْف الحربي بـ 107 عُهْدَة. جميع الأصول والعُهَد واللوائح التنظيمية في جمعية تراؤف محدثة وجاهزة للمراجعة.');
   const [ttsProgress, setTtsProgress] = useState(null);
   const [ttsDownloading, setTtsDownloading] = useState(false);
   const [newDocTitle, setNewDocTitle] = useState('');

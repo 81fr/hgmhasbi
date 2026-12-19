@@ -2,7 +2,7 @@
   {
     "id": "emp-101",
     "employee_id": "EMP-101",
-    "full_name": "حسنا دحل ظويهر الشمري",
+    "full_name": "حسنا الشمري",
     "department": "مركز عمليات المستفيدين",
     "role": "مسؤول نظام (Admin)",
     "email": "emp.101@traouf.sa",
@@ -13,7 +13,7 @@
   {
     "id": "emp-102",
     "employee_id": "EMP-102",
-    "full_name": "مشاعل سامي محسن الظفيري",
+    "full_name": "مشاعل الظفيري",
     "department": "مركز عمليات المستفيدين",
     "role": "مدير إدارة",
     "email": "emp.102@traouf.sa",
@@ -24,7 +24,7 @@
   {
     "id": "emp-103",
     "employee_id": "EMP-103",
-    "full_name": "أريج خلف محمد الحربي",
+    "full_name": "أريج الحربي",
     "department": "مركز عمليات المستفيدين",
     "role": "مدير إدارة",
     "email": "emp.103@traouf.sa",
@@ -35,7 +35,7 @@
   {
     "id": "emp-104",
     "employee_id": "EMP-104",
-    "full_name": "فاطمة زغير رفيع العنزي",
+    "full_name": "فاطمة العنزي",
     "department": "مركز عمليات المستفيدين",
     "role": "مدير إدارة",
     "email": "emp.104@traouf.sa",
@@ -46,7 +46,7 @@
   {
     "id": "emp-105",
     "employee_id": "EMP-105",
-    "full_name": "أمواج حمد مقبل البناقي",
+    "full_name": "أمواج البناقي",
     "department": "إدارة التسويق",
     "role": "مدير إدارة",
     "email": "emp.105@traouf.sa",
@@ -57,7 +57,7 @@
   {
     "id": "emp-106",
     "employee_id": "EMP-106",
-    "full_name": "فتون مخلف علثه العنزي",
+    "full_name": "فتون العنزي",
     "department": "إدارة التسويق",
     "role": "موظف",
     "email": "emp.106@traouf.sa",
@@ -68,7 +68,7 @@
   {
     "id": "emp-107",
     "employee_id": "EMP-107",
-    "full_name": "ندى حبيب ناصر الحميداني",
+    "full_name": "ندى الحميداني",
     "department": "إدارة التسويق",
     "role": "موظف",
     "email": "emp.107@traouf.sa",
@@ -79,7 +79,7 @@
   {
     "id": "emp-108",
     "employee_id": "EMP-108",
-    "full_name": "فتون  علي نايف الشمري",
+    "full_name": "فتون الشمري",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.108@traouf.sa",
@@ -90,7 +90,7 @@
   {
     "id": "emp-109",
     "employee_id": "EMP-109",
-    "full_name": "حلا وحيا محمد المحرق",
+    "full_name": "حلا المحرق",
     "department": "إدارة التسويق",
     "role": "موظف",
     "email": "emp.109@traouf.sa",
@@ -101,7 +101,7 @@
   {
     "id": "emp-110",
     "employee_id": "EMP-110",
-    "full_name": "منيفه  مشوح تركي  العنزي",
+    "full_name": "منيفه العنزي",
     "department": "مركز عمليات المستفيدين",
     "role": "موظف",
     "email": "emp.110@traouf.sa",
@@ -112,7 +112,7 @@
   {
     "id": "emp-111",
     "employee_id": "EMP-111",
-    "full_name": "حنان صلاح محمد الحربي",
+    "full_name": "حنان الحربي",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.111@traouf.sa",
@@ -123,7 +123,7 @@
   {
     "id": "emp-112",
     "employee_id": "EMP-112",
-    "full_name": "حصه مفلح صالح الحربي",
+    "full_name": "حصه الحربي",
     "department": "مركز عمليات المستفيدين",
     "role": "موظف",
     "email": "emp.112@traouf.sa",
@@ -134,7 +134,7 @@
   {
     "id": "emp-113",
     "employee_id": "EMP-113",
-    "full_name": "مرام  هليل جاسر الحربي",
+    "full_name": "مرام الحربي",
     "department": "إدارة التمكين الاقتصادي",
     "role": "موظف",
     "email": "emp.113@traouf.sa",
@@ -145,7 +145,7 @@
   {
     "id": "emp-114",
     "employee_id": "EMP-114",
-    "full_name": "رغد  قيران معيوف العنزي",
+    "full_name": "رغد العنزي",
     "department": "مركز عمليات المستفيدين",
     "role": "موظف",
     "email": "emp.114@traouf.sa",
@@ -156,7 +156,7 @@
   {
     "id": "emp-115",
     "employee_id": "EMP-115",
-    "full_name": "رنا  محمد  عبدالله  الخربوش",
+    "full_name": "رنا الخربوش",
     "department": "مركز عمليات المستفيدين",
     "role": "موظف",
     "email": "emp.115@traouf.sa",
@@ -167,7 +167,7 @@
   {
     "id": "emp-116",
     "employee_id": "EMP-116",
-    "full_name": "ريان  عيد رمضان  العنزي",
+    "full_name": "ريان العنزي",
     "department": "نادي تراؤف للبنين",
     "role": "موظف",
     "email": "emp.116@traouf.sa",
@@ -178,7 +178,7 @@
   {
     "id": "emp-117",
     "employee_id": "EMP-117",
-    "full_name": "مرام ثويني خلف الظفيري",
+    "full_name": "مرام الظفيري",
     "department": "مركز عمليات المستفيدين",
     "role": "موظف",
     "email": "emp.117@traouf.sa",
@@ -189,7 +189,7 @@
   {
     "id": "emp-118",
     "employee_id": "EMP-118",
-    "full_name": "أماني  محمد دليم المطيري",
+    "full_name": "أماني المطيري",
     "department": "مركز عمليات المستفيدين",
     "role": "موظف",
     "email": "emp.118@traouf.sa",
@@ -200,7 +200,7 @@
   {
     "id": "emp-119",
     "employee_id": "EMP-119",
-    "full_name": "أماني  خلف معتاد العنزي",
+    "full_name": "أماني العنزي",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.119@traouf.sa",
@@ -211,7 +211,7 @@
   {
     "id": "emp-120",
     "employee_id": "EMP-120",
-    "full_name": "صالح جديع سمير العنزي",
+    "full_name": "صالح العنزي",
     "department": "نادي تراؤف للبنين",
     "role": "موظف",
     "email": "emp.120@traouf.sa",
@@ -222,7 +222,7 @@
   {
     "id": "emp-121",
     "employee_id": "EMP-121",
-    "full_name": "محمد سمير سليمان الحربي",
+    "full_name": "محمد الحربي",
     "department": "إدارة الاستراتيجية والتميُّز المؤسسي",
     "role": "موظف",
     "email": "emp.121@traouf.sa",
@@ -233,7 +233,7 @@
   {
     "id": "emp-122",
     "employee_id": "EMP-122",
-    "full_name": "مشهور محمد عبيد العنزي",
+    "full_name": "مشهور العنزي",
     "department": "نادي تراؤف للبنين",
     "role": "موظف",
     "email": "emp.122@traouf.sa",
@@ -244,7 +244,7 @@
   {
     "id": "emp-123",
     "employee_id": "EMP-123",
-    "full_name": "أحمد عبدالعزيز محمد الحربي",
+    "full_name": "أحمد الحربي",
     "department": "إدارة التسويق",
     "role": "موظف",
     "email": "emp.123@traouf.sa",
@@ -255,7 +255,7 @@
   {
     "id": "emp-124",
     "employee_id": "EMP-124",
-    "full_name": "اسماعيل حسن فريج العنزي",
+    "full_name": "اسماعيل العنزي",
     "department": "نادي تراؤف للبنين",
     "role": "موظف",
     "email": "emp.124@traouf.sa",
@@ -266,7 +266,7 @@
   {
     "id": "emp-125",
     "employee_id": "EMP-125",
-    "full_name": "شهد جضعان  ساير  الحربي",
+    "full_name": "شهد الحربي",
     "department": "إدارة الرعاية الاجتماعية",
     "role": "موظف",
     "email": "emp.125@traouf.sa",
@@ -277,7 +277,7 @@
   {
     "id": "emp-126",
     "employee_id": "EMP-126",
-    "full_name": "نداء محمد عبدالله الصقعوب",
+    "full_name": "نداء الصقعوب",
     "department": "مركز عمليات المستفيدين",
     "role": "موظف",
     "email": "emp.126@traouf.sa",
@@ -288,7 +288,7 @@
   {
     "id": "emp-127",
     "employee_id": "EMP-127",
-    "full_name": "سعد عوض حامد المطيري",
+    "full_name": "سعد المطيري",
     "department": "نادي تراؤف للبنين",
     "role": "موظف",
     "email": "emp.127@traouf.sa",
@@ -299,7 +299,7 @@
   {
     "id": "emp-128",
     "employee_id": "EMP-128",
-    "full_name": "أيوب إبراهيم محمد الحسن",
+    "full_name": "أيوب الحسن",
     "department": "إدارة التسويق",
     "role": "موظف",
     "email": "emp.128@traouf.sa",
@@ -310,7 +310,7 @@
   {
     "id": "emp-129",
     "employee_id": "EMP-129",
-    "full_name": "مشاري محمد عطيه الشمري",
+    "full_name": "مشاري الشمري",
     "department": "إدارة التسويق",
     "role": "موظف",
     "email": "emp.129@traouf.sa",
@@ -321,7 +321,7 @@
   {
     "id": "emp-130",
     "employee_id": "EMP-130",
-    "full_name": "فهد شتيوي مروح العنزي",
+    "full_name": "فهد العنزي",
     "department": "إدارة التسويق",
     "role": "موظف",
     "email": "emp.130@traouf.sa",
@@ -332,7 +332,7 @@
   {
     "id": "emp-131",
     "employee_id": "EMP-131",
-    "full_name": "عيسى محمد عويد العنزي",
+    "full_name": "عيسى العنزي",
     "department": "إدارة الاستراتيجية والتميُّز المؤسسي",
     "role": "موظف",
     "email": "emp.131@traouf.sa",
@@ -343,7 +343,7 @@
   {
     "id": "emp-132",
     "employee_id": "EMP-132",
-    "full_name": "انتصار مزعل فاضل العنزي",
+    "full_name": "انتصار العنزي",
     "department": "مركز عمليات المستفيدين",
     "role": "موظف",
     "email": "emp.132@traouf.sa",
@@ -354,7 +354,7 @@
   {
     "id": "emp-133",
     "employee_id": "EMP-133",
-    "full_name": "غريبة  ناصر مجاهد الحربي",
+    "full_name": "غريبة الحربي",
     "department": "إدارة الرعاية الاجتماعية",
     "role": "موظف",
     "email": "emp.133@traouf.sa",
@@ -365,7 +365,7 @@
   {
     "id": "emp-134",
     "employee_id": "EMP-134",
-    "full_name": "عفيفة  فرحان عوض العنزي",
+    "full_name": "عفيفة العنزي",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.134@traouf.sa",
@@ -376,7 +376,7 @@
   {
     "id": "emp-135",
     "employee_id": "EMP-135",
-    "full_name": "تركي رشيد فنغاش العنزي",
+    "full_name": "تركي العنزي",
     "department": "إدارة الدعم المؤسسي",
     "role": "موظف",
     "email": "emp.135@traouf.sa",
@@ -387,7 +387,7 @@
   {
     "id": "emp-136",
     "employee_id": "EMP-136",
-    "full_name": "نواف حسين علي الخالدي",
+    "full_name": "نواف الخالدي",
     "department": "إدارة الدعم المؤسسي",
     "role": "موظف",
     "email": "emp.136@traouf.sa",
@@ -398,7 +398,7 @@
   {
     "id": "emp-137",
     "employee_id": "EMP-137",
-    "full_name": "مشعل عايد سليمان الشمري",
+    "full_name": "مشعل الشمري",
     "department": "إدارة الدعم المؤسسي",
     "role": "موظف",
     "email": "emp.137@traouf.sa",
@@ -409,7 +409,7 @@
   {
     "id": "emp-138",
     "employee_id": "EMP-138",
-    "full_name": "محمد عبدالله وادي العنزي",
+    "full_name": "محمد العنزي",
     "department": "إدارة الدعم المؤسسي",
     "role": "موظف",
     "email": "emp.138@traouf.sa",
@@ -420,7 +420,7 @@
   {
     "id": "emp-139",
     "employee_id": "EMP-139",
-    "full_name": "مهدي عليوي دغيم العنزي",
+    "full_name": "مهدي العنزي",
     "department": "إدارة المراجعة الداخلية",
     "role": "موظف",
     "email": "emp.139@traouf.sa",
@@ -431,7 +431,7 @@
   {
     "id": "emp-140",
     "employee_id": "EMP-140",
-    "full_name": "مرام صالح مجهول الشمري",
+    "full_name": "مرام الشمري",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.140@traouf.sa",
@@ -442,7 +442,7 @@
   {
     "id": "emp-141",
     "employee_id": "EMP-141",
-    "full_name": "وفاء فراج سليمان الزنيدي",
+    "full_name": "وفاء الزنيدي",
     "department": "إدارة الموارد البشرية",
     "role": "موظف",
     "email": "emp.141@traouf.sa",
@@ -453,7 +453,7 @@
   {
     "id": "emp-142",
     "employee_id": "EMP-142",
-    "full_name": "أحمد علي بشر العنزي",
+    "full_name": "أحمد العنزي",
     "department": "إدارة الدعم المؤسسي",
     "role": "موظف",
     "email": "emp.142@traouf.sa",
@@ -464,7 +464,7 @@
   {
     "id": "emp-143",
     "employee_id": "EMP-143",
-    "full_name": "سعد  جديع علي الشمري",
+    "full_name": "سعد الشمري",
     "department": "إدارة الموارد البشرية",
     "role": "موظف",
     "email": "emp.143@traouf.sa",
@@ -475,7 +475,7 @@
   {
     "id": "emp-144",
     "employee_id": "EMP-144",
-    "full_name": "مريم مدله هلال الرشيدي",
+    "full_name": "مريم الرشيدي",
     "department": "إدارة الموارد البشرية",
     "role": "موظف",
     "email": "emp.144@traouf.sa",
@@ -486,7 +486,7 @@
   {
     "id": "emp-145",
     "employee_id": "EMP-145",
-    "full_name": "عاليه سالم شلاش الشمري",
+    "full_name": "عاليه الشمري",
     "department": "إدارة الموارد البشرية",
     "role": "موظف",
     "email": "emp.145@traouf.sa",
@@ -497,7 +497,7 @@
   {
     "id": "emp-146",
     "employee_id": "EMP-146",
-    "full_name": "عبدالكريم محمد ضعيف العنزي",
+    "full_name": "عبدالكريم العنزي",
     "department": "مركز قياس الأداء",
     "role": "موظف",
     "email": "emp.146@traouf.sa",
@@ -508,7 +508,7 @@
   {
     "id": "emp-147",
     "employee_id": "EMP-147",
-    "full_name": "عبدالله حباس خابور العنزي",
+    "full_name": "عبدالله العنزي",
     "department": "نادي تراؤف للبنين",
     "role": "موظف",
     "email": "emp.147@traouf.sa",
@@ -519,7 +519,7 @@
   {
     "id": "emp-148",
     "employee_id": "EMP-148",
-    "full_name": "عبدالرزاق سعد عبدالله العنزي",
+    "full_name": "عبدالرزاق العنزي",
     "department": "إدارة الموارد البشرية",
     "role": "موظف",
     "email": "emp.148@traouf.sa",
@@ -530,7 +530,7 @@
   {
     "id": "emp-149",
     "employee_id": "EMP-149",
-    "full_name": "حمود عيسى سيف العنزي",
+    "full_name": "حمود العنزي",
     "department": "إدارة الموارد البشرية",
     "role": "موظف",
     "email": "emp.149@traouf.sa",
@@ -541,7 +541,7 @@
   {
     "id": "emp-150",
     "employee_id": "EMP-150",
-    "full_name": "موضي سعود سالم  الحربي",
+    "full_name": "موضي الحربي",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.150@traouf.sa",
@@ -552,7 +552,7 @@
   {
     "id": "emp-151",
     "employee_id": "EMP-151",
-    "full_name": "ذياب كساب عبدالله العتيبي",
+    "full_name": "ذياب العتيبي",
     "department": "إدارة التسويق",
     "role": "موظف",
     "email": "emp.151@traouf.sa",
@@ -563,7 +563,7 @@
   {
     "id": "emp-152",
     "employee_id": "EMP-152",
-    "full_name": "حمد صالح مجهول الشمري",
+    "full_name": "حمد الشمري",
     "department": "إدارة التسويق",
     "role": "موظف",
     "email": "emp.152@traouf.sa",
@@ -574,7 +574,7 @@
   {
     "id": "emp-153",
     "employee_id": "EMP-153",
-    "full_name": "زياد سلطان أحمد الفاعوري",
+    "full_name": "زياد الفاعوري",
     "department": "إدارة التسويق",
     "role": "موظف",
     "email": "emp.153@traouf.sa",
@@ -585,7 +585,7 @@
   {
     "id": "emp-154",
     "employee_id": "EMP-154",
-    "full_name": "سارة  مطر محمد الشمري",
+    "full_name": "سارة الشمري",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.154@traouf.sa",
@@ -596,7 +596,7 @@
   {
     "id": "emp-155",
     "employee_id": "EMP-155",
-    "full_name": "مروه  مسير  علي الشمري",
+    "full_name": "مروه الشمري",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.155@traouf.sa",
@@ -607,7 +607,7 @@
   {
     "id": "emp-156",
     "employee_id": "EMP-156",
-    "full_name": "ريم  مسير علي الشمري",
+    "full_name": "ريم الشمري",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.156@traouf.sa",
@@ -618,7 +618,7 @@
   {
     "id": "emp-157",
     "employee_id": "EMP-157",
-    "full_name": "غدير  علي  بشر العنزي",
+    "full_name": "غدير العنزي",
     "department": "إدارة الرعاية الاجتماعية",
     "role": "موظف",
     "email": "emp.157@traouf.sa",
@@ -629,7 +629,7 @@
   {
     "id": "emp-158",
     "employee_id": "EMP-158",
-    "full_name": "نوف سعدون سعد الرشيدي",
+    "full_name": "نوف الرشيدي",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.158@traouf.sa",
@@ -640,7 +640,7 @@
   {
     "id": "emp-159",
     "employee_id": "EMP-159",
-    "full_name": "هاجر سعود مناور الشمري",
+    "full_name": "هاجر الشمري",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.159@traouf.sa",
@@ -651,7 +651,7 @@
   {
     "id": "emp-160",
     "employee_id": "EMP-160",
-    "full_name": "غاليه كامل بطيخ الخالدي",
+    "full_name": "غاليه الخالدي",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.160@traouf.sa",
@@ -662,7 +662,7 @@
   {
     "id": "emp-161",
     "employee_id": "EMP-161",
-    "full_name": "رحاب  عتيق مرجي الظفيري",
+    "full_name": "رحاب الظفيري",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.161@traouf.sa",
@@ -673,7 +673,7 @@
   {
     "id": "emp-162",
     "employee_id": "EMP-162",
-    "full_name": "رتاج عتيق مرجي الظفيري",
+    "full_name": "رتاج الظفيري",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.162@traouf.sa",
@@ -684,7 +684,7 @@
   {
     "id": "emp-163",
     "employee_id": "EMP-163",
-    "full_name": "عبدالعزيز عايض مطلق العنزي",
+    "full_name": "عبدالعزيز العنزي",
     "department": "نادي تراؤف للبنين",
     "role": "موظف",
     "email": "emp.163@traouf.sa",
@@ -695,7 +695,7 @@
   {
     "id": "emp-164",
     "employee_id": "EMP-164",
-    "full_name": "عامر مرضي ناوي  الشمري",
+    "full_name": "عامر الشمري",
     "department": "إدارة الموارد البشرية",
     "role": "موظف",
     "email": "emp.164@traouf.sa",
@@ -706,7 +706,7 @@
   {
     "id": "emp-165",
     "employee_id": "EMP-165",
-    "full_name": "يوسف مرجي ناوي الحربي",
+    "full_name": "يوسف الحربي",
     "department": "إدارة الاستراتيجية والتميُّز المؤسسي",
     "role": "موظف",
     "email": "emp.165@traouf.sa",
@@ -717,7 +717,7 @@
   {
     "id": "emp-166",
     "employee_id": "EMP-166",
-    "full_name": "محمد عبيد عوده العنزي",
+    "full_name": "محمد العنزي",
     "department": "إدارة الاستراتيجية والتميُّز المؤسسي",
     "role": "موظف",
     "email": "emp.166@traouf.sa",
@@ -728,7 +728,7 @@
   {
     "id": "emp-167",
     "employee_id": "EMP-167",
-    "full_name": "محمد محرم محمد محرم",
+    "full_name": "محمد محرم",
     "department": "إدارة الاستراتيجية والتميُّز المؤسسي",
     "role": "موظف",
     "email": "emp.167@traouf.sa",
@@ -739,7 +739,7 @@
   {
     "id": "emp-168",
     "employee_id": "EMP-168",
-    "full_name": "وعد  فهيد عويش الرشيدي",
+    "full_name": "وعد الرشيدي",
     "department": "إدارة التسويق",
     "role": "موظف",
     "email": "emp.168@traouf.sa",
@@ -750,7 +750,7 @@
   {
     "id": "emp-169",
     "employee_id": "EMP-169",
-    "full_name": "منار سعد حلبوص الشمري",
+    "full_name": "منار الشمري",
     "department": "مركز عمليات المستفيدين",
     "role": "موظف",
     "email": "emp.169@traouf.sa",
@@ -761,7 +761,7 @@
   {
     "id": "emp-170",
     "employee_id": "EMP-170",
-    "full_name": "نجد  مفلح  صالح الحربي",
+    "full_name": "نجد الحربي",
     "department": "مركز عمليات المستفيدين",
     "role": "موظف",
     "email": "emp.170@traouf.sa",
@@ -772,7 +772,7 @@
   {
     "id": "emp-171",
     "employee_id": "EMP-171",
-    "full_name": "فاطمه مقبل عودة الجميلي",
+    "full_name": "فاطمه الجميلي",
     "department": "إدارة الرعاية الاجتماعية",
     "role": "موظف",
     "email": "emp.171@traouf.sa",
@@ -783,7 +783,7 @@
   {
     "id": "emp-172",
     "employee_id": "EMP-172",
-    "full_name": "أمجاد محمد لهيب الماجدي",
+    "full_name": "أمجاد الماجدي",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.172@traouf.sa",
@@ -794,7 +794,7 @@
   {
     "id": "emp-173",
     "employee_id": "EMP-173",
-    "full_name": "هناء جابر صياح العنزي",
+    "full_name": "هناء العنزي",
     "department": "إدارة التسويق",
     "role": "موظف",
     "email": "emp.173@traouf.sa",
@@ -805,7 +805,7 @@
   {
     "id": "emp-174",
     "employee_id": "EMP-174",
-    "full_name": "ريم  عامر غربي العنزي",
+    "full_name": "ريم العنزي",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.174@traouf.sa",
@@ -816,7 +816,7 @@
   {
     "id": "emp-175",
     "employee_id": "EMP-175",
-    "full_name": "مها  فلاح نهير الشمري",
+    "full_name": "مها الشمري",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.175@traouf.sa",
@@ -827,7 +827,7 @@
   {
     "id": "emp-176",
     "employee_id": "EMP-176",
-    "full_name": "شهد  غريب صخر الشمري",
+    "full_name": "شهد الشمري",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.176@traouf.sa",
@@ -838,7 +838,7 @@
   {
     "id": "emp-177",
     "employee_id": "EMP-177",
-    "full_name": "هند ضيدان عبدالله  السهلي",
+    "full_name": "هند السهلي",
     "department": "إدارة التسويق",
     "role": "موظف",
     "email": "emp.177@traouf.sa",
@@ -849,7 +849,7 @@
   {
     "id": "emp-178",
     "employee_id": "EMP-178",
-    "full_name": "منار  سلمان سطام  العنزي",
+    "full_name": "منار العنزي",
     "department": "إدارة التسويق",
     "role": "موظف",
     "email": "emp.178@traouf.sa",
@@ -860,7 +860,7 @@
   {
     "id": "emp-179",
     "employee_id": "EMP-179",
-    "full_name": "أحمد  محمد مخلف العنزي",
+    "full_name": "أحمد العنزي",
     "department": "مكتب المدير العام",
     "role": "موظف",
     "email": "emp.179@traouf.sa",
@@ -871,7 +871,7 @@
   {
     "id": "emp-180",
     "employee_id": "EMP-180",
-    "full_name": "تركي سعد صاهود الشمري",
+    "full_name": "تركي الشمري",
     "department": "مكتب المدير العام",
     "role": "موظف",
     "email": "emp.180@traouf.sa",
@@ -882,7 +882,7 @@
   {
     "id": "emp-181",
     "employee_id": "EMP-181",
-    "full_name": "عطاالله محمد شحاذه الشمري",
+    "full_name": "عطاالله الشمري",
     "department": "إدارة الدعم المؤسسي",
     "role": "موظف",
     "email": "emp.181@traouf.sa",
@@ -893,7 +893,7 @@
   {
     "id": "emp-182",
     "employee_id": "EMP-182",
-    "full_name": "إيمان نزال خليفة الظفيري",
+    "full_name": "إيمان الظفيري",
     "department": "إدارة الدعم المؤسسي",
     "role": "موظف",
     "email": "emp.182@traouf.sa",
@@ -904,7 +904,7 @@
   {
     "id": "emp-183",
     "employee_id": "EMP-183",
-    "full_name": "خالد فرحان حميد الشمري",
+    "full_name": "خالد الشمري",
     "department": "إدارة التسويق",
     "role": "موظف",
     "email": "emp.183@traouf.sa",
@@ -915,7 +915,7 @@
   {
     "id": "emp-184",
     "employee_id": "EMP-184",
-    "full_name": "مشعل خالد عويد الظفيري",
+    "full_name": "مشعل الظفيري",
     "department": "نادي تراؤف للبنين",
     "role": "موظف",
     "email": "emp.184@traouf.sa",
@@ -926,7 +926,7 @@
   {
     "id": "emp-185",
     "employee_id": "EMP-185",
-    "full_name": "بشار محمد جدوع العنزي",
+    "full_name": "بشار العنزي",
     "department": "نادي تراؤف للبنين",
     "role": "موظف",
     "email": "emp.185@traouf.sa",
@@ -937,7 +937,7 @@
   {
     "id": "emp-186",
     "employee_id": "EMP-186",
-    "full_name": "خليفة صالح مجهول الشمري",
+    "full_name": "خليفة الشمري",
     "department": "نادي تراؤف للبنين",
     "role": "موظف",
     "email": "emp.186@traouf.sa",
@@ -948,7 +948,7 @@
   {
     "id": "emp-187",
     "employee_id": "EMP-187",
-    "full_name": "سلمان عيسى فضل الحربي",
+    "full_name": "سلمان الحربي",
     "department": "نادي تراؤف للبنين",
     "role": "موظف",
     "email": "emp.187@traouf.sa",
@@ -959,7 +959,7 @@
   {
     "id": "emp-188",
     "employee_id": "EMP-188",
-    "full_name": "تركي ركاب عبدالله العتيبي",
+    "full_name": "تركي العتيبي",
     "department": "إدارة الدعم المؤسسي",
     "role": "موظف",
     "email": "emp.188@traouf.sa",
@@ -970,7 +970,7 @@
   {
     "id": "emp-189",
     "employee_id": "EMP-189",
-    "full_name": "مريم  حسن نويفع الجابري",
+    "full_name": "مريم الجابري",
     "department": "إدارة التمكين الاقتصادي",
     "role": "موظف",
     "email": "emp.189@traouf.sa",
@@ -981,7 +981,7 @@
   {
     "id": "emp-190",
     "employee_id": "EMP-190",
-    "full_name": "محسن فايز مجهد الشمري",
+    "full_name": "محسن الشمري",
     "department": "إدارة التسويق",
     "role": "موظف",
     "email": "emp.190@traouf.sa",
@@ -992,7 +992,7 @@
   {
     "id": "emp-191",
     "employee_id": "EMP-191",
-    "full_name": "باسل صطام صياح العنزي",
+    "full_name": "باسل العنزي",
     "department": "نادي تراؤف للبنين",
     "role": "موظف",
     "email": "emp.191@traouf.sa",
@@ -1003,7 +1003,7 @@
   {
     "id": "emp-192",
     "employee_id": "EMP-192",
-    "full_name": "فيصل كامل قصب الشمري",
+    "full_name": "فيصل الشمري",
     "department": "إدارة الدعم المؤسسي",
     "role": "موظف",
     "email": "emp.192@traouf.sa",
@@ -1014,7 +1014,7 @@
   {
     "id": "emp-193",
     "employee_id": "EMP-193",
-    "full_name": "نوره جابر جمعان البناقي",
+    "full_name": "نوره البناقي",
     "department": "إدارة التسويق",
     "role": "موظف",
     "email": "emp.193@traouf.sa",
@@ -1025,7 +1025,7 @@
   {
     "id": "emp-194",
     "employee_id": "EMP-194",
-    "full_name": "عبدالله روضان سويد الشمري",
+    "full_name": "عبدالله الشمري",
     "department": "إدارة التسويق",
     "role": "موظف",
     "email": "emp.194@traouf.sa",
@@ -1036,7 +1036,7 @@
   {
     "id": "emp-195",
     "employee_id": "EMP-195",
-    "full_name": "سلطان لزام معيوف الظفيري",
+    "full_name": "سلطان الظفيري",
     "department": "إدارة الاستثمار",
     "role": "موظف",
     "email": "emp.195@traouf.sa",
@@ -1047,7 +1047,7 @@
   {
     "id": "emp-196",
     "employee_id": "EMP-196",
-    "full_name": "عبدالعزيز  عبدالله وادي العنزي",
+    "full_name": "عبدالعزيز العنزي",
     "department": "إدارة التسويق",
     "role": "موظف",
     "email": "emp.196@traouf.sa",
@@ -1058,7 +1058,7 @@
   {
     "id": "emp-197",
     "employee_id": "EMP-197",
-    "full_name": "سعد نواف نايف الحربي",
+    "full_name": "سعد الحربي",
     "department": "نادي تراؤف للبنين",
     "role": "موظف",
     "email": "emp.197@traouf.sa",
@@ -1069,7 +1069,7 @@
   {
     "id": "emp-198",
     "employee_id": "EMP-198",
-    "full_name": "نشمية عبدالله هليل العنزي",
+    "full_name": "نشمية العنزي",
     "department": "إدارة الدعم المؤسسي",
     "role": "موظف",
     "email": "emp.198@traouf.sa",
@@ -1080,7 +1080,7 @@
   {
     "id": "emp-199",
     "employee_id": "EMP-199",
-    "full_name": "نسيم جديع علي الشمري",
+    "full_name": "نسيم الشمري",
     "department": "إدارة الدعم المؤسسي",
     "role": "موظف",
     "email": "emp.199@traouf.sa",
@@ -1091,7 +1091,7 @@
   {
     "id": "emp-200",
     "employee_id": "EMP-200",
-    "full_name": "هادي عيسى هادي خلاوي",
+    "full_name": "هادي خلاوي",
     "department": "إدارة الدعم المؤسسي",
     "role": "موظف",
     "email": "emp.200@traouf.sa",
@@ -1102,7 +1102,7 @@
   {
     "id": "emp-201",
     "employee_id": "EMP-201",
-    "full_name": "محمد فهيد حماد الشمري",
+    "full_name": "محمد الشمري",
     "department": "إدارة التمكين الاقتصادي",
     "role": "موظف",
     "email": "emp.201@traouf.sa",
@@ -1113,7 +1113,7 @@
   {
     "id": "emp-202",
     "employee_id": "EMP-202",
-    "full_name": "سلمان  كركان كريم الظفيري",
+    "full_name": "سلمان الظفيري",
     "department": "إدارة الدعم المؤسسي",
     "role": "موظف",
     "email": "emp.202@traouf.sa",
@@ -1124,7 +1124,7 @@
   {
     "id": "emp-203",
     "employee_id": "EMP-203",
-    "full_name": "سلمان لزام معيوف الظفيري",
+    "full_name": "سلمان الظفيري",
     "department": "إدارة الاستثمار",
     "role": "موظف",
     "email": "emp.203@traouf.sa",
@@ -1135,7 +1135,7 @@
   {
     "id": "emp-204",
     "employee_id": "EMP-204",
-    "full_name": "دانة  مخلف دلي الشمري",
+    "full_name": "دانة الشمري",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.204@traouf.sa",
@@ -1146,7 +1146,7 @@
   {
     "id": "emp-205",
     "employee_id": "EMP-205",
-    "full_name": "فهد مزعل فاضل العنزي",
+    "full_name": "فهد العنزي",
     "department": "نادي تراؤف للبنين",
     "role": "موظف",
     "email": "emp.205@traouf.sa",
@@ -1157,7 +1157,7 @@
   {
     "id": "emp-206",
     "employee_id": "EMP-206",
-    "full_name": "بشاير  محمد صالح الحربي",
+    "full_name": "بشاير الحربي",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.206@traouf.sa",
@@ -1168,7 +1168,7 @@
   {
     "id": "emp-207",
     "employee_id": "EMP-207",
-    "full_name": "محمد عثمان خنيفر النومسي",
+    "full_name": "محمد النومسي",
     "department": "إدارة التسويق",
     "role": "موظف",
     "email": "emp.207@traouf.sa",
@@ -1179,7 +1179,7 @@
   {
     "id": "emp-208",
     "employee_id": "EMP-208",
-    "full_name": "نايف محمد شحاذه الشمري",
+    "full_name": "نايف الشمري",
     "department": "إدارة الدعم المؤسسي",
     "role": "موظف",
     "email": "emp.208@traouf.sa",
@@ -1190,7 +1190,7 @@
   {
     "id": "emp-209",
     "employee_id": "EMP-209",
-    "full_name": "عبدالرحمن كركان كريم الظفيري",
+    "full_name": "عبدالرحمن الظفيري",
     "department": "مساعد المدير العام لقطاع شؤون المستفيدين",
     "role": "موظف",
     "email": "emp.209@traouf.sa",
@@ -1201,7 +1201,7 @@
   {
     "id": "emp-210",
     "employee_id": "EMP-210",
-    "full_name": "أحمد  صالح إبراهيم العبيد",
+    "full_name": "أحمد العبيد",
     "department": "إدارة الدعم المؤسسي",
     "role": "موظف",
     "email": "emp.210@traouf.sa",
@@ -1212,7 +1212,7 @@
   {
     "id": "emp-211",
     "employee_id": "EMP-211",
-    "full_name": "محمد إبراهيم راضي الشمري",
+    "full_name": "محمد الشمري",
     "department": "إدارة الدعم المؤسسي",
     "role": "موظف",
     "email": "emp.211@traouf.sa",
@@ -1223,7 +1223,7 @@
   {
     "id": "emp-212",
     "employee_id": "EMP-212",
-    "full_name": "خالد أحمد عسكر العنزي",
+    "full_name": "خالد العنزي",
     "department": "إدارة الدعم المؤسسي",
     "role": "موظف",
     "email": "emp.212@traouf.sa",
@@ -1234,7 +1234,7 @@
   {
     "id": "emp-213",
     "employee_id": "EMP-213",
-    "full_name": "محمود مصطفى محمد محمد",
+    "full_name": "محمود محمد",
     "department": "إدارة الدعم المؤسسي",
     "role": "موظف",
     "email": "emp.213@traouf.sa",
@@ -1245,7 +1245,7 @@
   {
     "id": "emp-214",
     "employee_id": "EMP-214",
-    "full_name": "حنان مفرح عنيزان العنزي",
+    "full_name": "حنان العنزي",
     "department": "إدارة التسويق",
     "role": "موظف",
     "email": "emp.214@traouf.sa",
@@ -1256,7 +1256,7 @@
   {
     "id": "emp-215",
     "employee_id": "EMP-215",
-    "full_name": "جواهر حامد خايل العتيبي",
+    "full_name": "جواهر العتيبي",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.215@traouf.sa",
@@ -1267,7 +1267,7 @@
   {
     "id": "emp-216",
     "employee_id": "EMP-216",
-    "full_name": "فوزيه منعثر ضياع المشعلاوي",
+    "full_name": "فوزيه المشعلاوي",
     "department": "مركز عمليات المستفيدين",
     "role": "موظف",
     "email": "emp.216@traouf.sa",
@@ -1278,7 +1278,7 @@
   {
     "id": "emp-217",
     "employee_id": "EMP-217",
-    "full_name": "محمد جديع سمير العنزي",
+    "full_name": "محمد العنزي",
     "department": "إدارة الاستراتيجية والتميُّز المؤسسي",
     "role": "موظف",
     "email": "emp.217@traouf.sa",
@@ -1289,7 +1289,7 @@
   {
     "id": "emp-218",
     "employee_id": "EMP-218",
-    "full_name": "عايد  غانم عبدالله العتيبي",
+    "full_name": "عايد العتيبي",
     "department": "إدارة الموارد البشرية",
     "role": "موظف",
     "email": "emp.218@traouf.sa",
@@ -1300,7 +1300,7 @@
   {
     "id": "emp-219",
     "employee_id": "EMP-219",
-    "full_name": "نوير خضير دهام الشمري",
+    "full_name": "نوير الشمري",
     "department": "إدارة التسويق",
     "role": "موظف",
     "email": "emp.219@traouf.sa",
@@ -1311,7 +1311,7 @@
   {
     "id": "emp-220",
     "employee_id": "EMP-220",
-    "full_name": "إبراهيم حمود محمد الشمري",
+    "full_name": "إبراهيم الشمري",
     "department": "نادي تراؤف للبنين",
     "role": "موظف",
     "email": "emp.220@traouf.sa",
@@ -1322,7 +1322,7 @@
   {
     "id": "emp-221",
     "employee_id": "EMP-221",
-    "full_name": "سامي زغير رفيع العنزي",
+    "full_name": "سامي العنزي",
     "department": "نادي تراؤف للبنين",
     "role": "موظف",
     "email": "emp.221@traouf.sa",
@@ -1333,7 +1333,7 @@
   {
     "id": "emp-222",
     "employee_id": "EMP-222",
-    "full_name": "عبدالرزاق محمد ضعيف العنزي",
+    "full_name": "عبدالرزاق العنزي",
     "department": "نادي تراؤف للبنين",
     "role": "موظف",
     "email": "emp.222@traouf.sa",
@@ -1344,7 +1344,7 @@
   {
     "id": "emp-223",
     "employee_id": "EMP-223",
-    "full_name": "سعود هامل سمير الشمري",
+    "full_name": "سعود الشمري",
     "department": "إدارة التسويق",
     "role": "موظف",
     "email": "emp.223@traouf.sa",
@@ -1355,7 +1355,7 @@
   {
     "id": "emp-224",
     "employee_id": "EMP-224",
-    "full_name": "مها مهلي حبيني الرشيدي",
+    "full_name": "مها الرشيدي",
     "department": "إدارة التمكين الاقتصادي",
     "role": "موظف",
     "email": "emp.224@traouf.sa",
@@ -1366,7 +1366,7 @@
   {
     "id": "emp-225",
     "employee_id": "EMP-225",
-    "full_name": "منار  نافل سند  الحربي",
+    "full_name": "منار الحربي",
     "department": "مركز عمليات المستفيدين",
     "role": "موظف",
     "email": "emp.225@traouf.sa",
@@ -1377,7 +1377,7 @@
   {
     "id": "emp-226",
     "employee_id": "EMP-226",
-    "full_name": "أفراح  جمال جديع العنزي",
+    "full_name": "أفراح العنزي",
     "department": "إدارة الرعاية الاجتماعية",
     "role": "موظف",
     "email": "emp.226@traouf.sa",
@@ -1388,7 +1388,7 @@
   {
     "id": "emp-227",
     "employee_id": "EMP-227",
-    "full_name": "منى راضي علي المطيري",
+    "full_name": "منى المطيري",
     "department": "مركز البحث والابتكار",
     "role": "موظف",
     "email": "emp.227@traouf.sa",
@@ -1399,7 +1399,7 @@
   {
     "id": "emp-228",
     "employee_id": "EMP-228",
-    "full_name": "عبدالله هليب عباس العنزي",
+    "full_name": "عبدالله العنزي",
     "department": "إدارة الدعم المؤسسي",
     "role": "موظف",
     "email": "emp.228@traouf.sa",
@@ -1410,7 +1410,7 @@
   {
     "id": "emp-229",
     "employee_id": "EMP-229",
-    "full_name": "راشد عابر خليف العنزي",
+    "full_name": "راشد العنزي",
     "department": "إدارة الدعم المؤسسي",
     "role": "موظف",
     "email": "emp.229@traouf.sa",
@@ -1421,7 +1421,7 @@
   {
     "id": "emp-230",
     "employee_id": "EMP-230",
-    "full_name": "منيف نادر الطرقي العنزي",
+    "full_name": "منيف العنزي",
     "department": "إدارة التسويق",
     "role": "موظف",
     "email": "emp.230@traouf.sa",
@@ -1432,7 +1432,7 @@
   {
     "id": "emp-231",
     "employee_id": "EMP-231",
-    "full_name": "سارة  محمد  عبدالله  الخربوش",
+    "full_name": "سارة الخربوش",
     "department": "مركز عمليات المستفيدين",
     "role": "موظف",
     "email": "emp.231@traouf.sa",
@@ -1443,7 +1443,7 @@
   {
     "id": "emp-232",
     "employee_id": "EMP-232",
-    "full_name": "نايف خلف محمد الشمري",
+    "full_name": "نايف الشمري",
     "department": "إدارة التسويق",
     "role": "موظف",
     "email": "emp.232@traouf.sa",
@@ -1454,7 +1454,7 @@
   {
     "id": "emp-233",
     "employee_id": "EMP-233",
-    "full_name": "علي عايد سالم الشمري",
+    "full_name": "علي الشمري",
     "department": "إدارة الدعم المؤسسي",
     "role": "موظف",
     "email": "emp.233@traouf.sa",
@@ -1465,7 +1465,7 @@
   {
     "id": "emp-234",
     "employee_id": "EMP-234",
-    "full_name": "فهد أحمد عسكر العنزي",
+    "full_name": "فهد العنزي",
     "department": "إدارة الدعم المؤسسي",
     "role": "موظف",
     "email": "emp.234@traouf.sa",
@@ -1476,7 +1476,7 @@
   {
     "id": "emp-235",
     "employee_id": "EMP-235",
-    "full_name": "سلطان محمد رشيد العنزي",
+    "full_name": "سلطان العنزي",
     "department": "إدارة الدعم المؤسسي",
     "role": "موظف",
     "email": "emp.235@traouf.sa",
@@ -1487,7 +1487,7 @@
   {
     "id": "emp-236",
     "employee_id": "EMP-236",
-    "full_name": "خلود  سالم شلاش الشمري",
+    "full_name": "خلود الشمري",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.236@traouf.sa",
@@ -1498,7 +1498,7 @@
   {
     "id": "emp-237",
     "employee_id": "EMP-237",
-    "full_name": "فيصل  كساب عبدالله العتيبي",
+    "full_name": "فيصل العتيبي",
     "department": "إدارة الدعم المؤسسي",
     "role": "موظف",
     "email": "emp.237@traouf.sa",
@@ -1509,7 +1509,7 @@
   {
     "id": "emp-238",
     "employee_id": "EMP-238",
-    "full_name": "عيد ساير جزاع الشمري",
+    "full_name": "عيد الشمري",
     "department": "إدارة الدعم المؤسسي",
     "role": "موظف",
     "email": "emp.238@traouf.sa",
@@ -1520,7 +1520,7 @@
   {
     "id": "emp-239",
     "employee_id": "EMP-239",
-    "full_name": "منيف سعود نتيش الظفيري",
+    "full_name": "منيف الظفيري",
     "department": "مكتب المدير العام",
     "role": "موظف",
     "email": "emp.239@traouf.sa",
@@ -1531,7 +1531,7 @@
   {
     "id": "emp-240",
     "employee_id": "EMP-240",
-    "full_name": "ليلى محيميد خالد الشمري",
+    "full_name": "ليلى الشمري",
     "department": "مركز عمليات المستفيدين",
     "role": "موظف",
     "email": "emp.240@traouf.sa",
@@ -1542,7 +1542,7 @@
   {
     "id": "emp-241",
     "employee_id": "EMP-241",
-    "full_name": "منال  حسين عبدالله الظفيري",
+    "full_name": "منال الظفيري",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.241@traouf.sa",
@@ -1553,7 +1553,7 @@
   {
     "id": "emp-242",
     "employee_id": "EMP-242",
-    "full_name": "مساعد شفق صايل الشمري",
+    "full_name": "مساعد الشمري",
     "department": "إدارة الدعم المؤسسي",
     "role": "موظف",
     "email": "emp.242@traouf.sa",
@@ -1564,7 +1564,7 @@
   {
     "id": "emp-243",
     "employee_id": "EMP-243",
-    "full_name": "سعد مهدي نزال العنزي",
+    "full_name": "سعد العنزي",
     "department": "إدارة الدعم المؤسسي",
     "role": "موظف",
     "email": "emp.243@traouf.sa",
@@ -1575,7 +1575,7 @@
   {
     "id": "emp-244",
     "employee_id": "EMP-244",
-    "full_name": "صالح   ظاهر عقيل العنزي",
+    "full_name": "صالح العنزي",
     "department": "مركز عمليات المستفيدين",
     "role": "موظف",
     "email": "emp.244@traouf.sa",
@@ -1586,7 +1586,7 @@
   {
     "id": "emp-245",
     "employee_id": "EMP-245",
-    "full_name": "طلال سليمان رحيل العنزي",
+    "full_name": "طلال العنزي",
     "department": "إدارة الدعم المؤسسي",
     "role": "موظف",
     "email": "emp.245@traouf.sa",
@@ -1597,7 +1597,7 @@
   {
     "id": "emp-246",
     "employee_id": "EMP-246",
-    "full_name": "أحمد عاني تلعان العنزي",
+    "full_name": "أحمد العنزي",
     "department": "مركز عمليات المستفيدين",
     "role": "موظف",
     "email": "emp.246@traouf.sa",
@@ -1608,7 +1608,7 @@
   {
     "id": "emp-247",
     "employee_id": "EMP-247",
-    "full_name": "فيصل عبيد عوده العنزي",
+    "full_name": "فيصل العنزي",
     "department": "مركز عمليات المستفيدين",
     "role": "موظف",
     "email": "emp.247@traouf.sa",
@@ -1619,7 +1619,7 @@
   {
     "id": "emp-248",
     "employee_id": "EMP-248",
-    "full_name": "فهد عزيز محسن الشمري",
+    "full_name": "فهد الشمري",
     "department": "إدارة التسويق",
     "role": "موظف",
     "email": "emp.248@traouf.sa",
@@ -1630,7 +1630,7 @@
   {
     "id": "emp-249",
     "employee_id": "EMP-249",
-    "full_name": "عمر أحمد محمد العنزي",
+    "full_name": "عمر العنزي",
     "department": "إدارة الدعم المؤسسي",
     "role": "موظف",
     "email": "emp.249@traouf.sa",
@@ -1641,7 +1641,7 @@
   {
     "id": "emp-250",
     "employee_id": "EMP-250",
-    "full_name": "أمل جلوي وحش الشمري",
+    "full_name": "أمل الشمري",
     "department": "مركز عمليات المستفيدين",
     "role": "موظف",
     "email": "emp.250@traouf.sa",
@@ -1652,7 +1652,7 @@
   {
     "id": "emp-251",
     "employee_id": "EMP-251",
-    "full_name": "أحمد عبدالله  رخيص الظفيري",
+    "full_name": "أحمد الظفيري",
     "department": "مركز قياس الأداء",
     "role": "موظف",
     "email": "emp.251@traouf.sa",
@@ -1663,7 +1663,7 @@
   {
     "id": "emp-252",
     "employee_id": "EMP-252",
-    "full_name": "هدية معيض منزل الرشيدي",
+    "full_name": "هدية الرشيدي",
     "department": "إدارة الموارد البشرية",
     "role": "موظف",
     "email": "emp.252@traouf.sa",
@@ -1674,7 +1674,7 @@
   {
     "id": "emp-253",
     "employee_id": "EMP-253",
-    "full_name": "أحمد مبروك أمين محمد",
+    "full_name": "أحمد محمد",
     "department": "إدارة الاستراتيجية والتميُّز المؤسسي",
     "role": "موظف",
     "email": "emp.253@traouf.sa",
@@ -1685,7 +1685,7 @@
   {
     "id": "emp-254",
     "employee_id": "EMP-254",
-    "full_name": "نوف شايم ضحوي العنزي",
+    "full_name": "نوف العنزي",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.254@traouf.sa",
@@ -1696,7 +1696,7 @@
   {
     "id": "emp-255",
     "employee_id": "EMP-255",
-    "full_name": "زهية  مهنا عقيل  الشمري",
+    "full_name": "زهية الشمري",
     "department": "إدارة الاستراتيجية والتميُّز المؤسسي",
     "role": "موظف",
     "email": "emp.255@traouf.sa",
@@ -1707,7 +1707,7 @@
   {
     "id": "emp-256",
     "employee_id": "EMP-256",
-    "full_name": "محمد عودة شطي الظفيري",
+    "full_name": "محمد الظفيري",
     "department": "إدارة الاستراتيجية والتميُّز المؤسسي",
     "role": "موظف",
     "email": "emp.256@traouf.sa",
@@ -1718,7 +1718,7 @@
   {
     "id": "emp-257",
     "employee_id": "EMP-257",
-    "full_name": "نوف عبيد ذياب الحربي",
+    "full_name": "نوف الحربي",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.257@traouf.sa",
@@ -1729,7 +1729,7 @@
   {
     "id": "emp-258",
     "employee_id": "EMP-258",
-    "full_name": "بشرى علي ساري العنزي",
+    "full_name": "بشرى العنزي",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.258@traouf.sa",
@@ -1740,7 +1740,7 @@
   {
     "id": "emp-259",
     "employee_id": "EMP-259",
-    "full_name": "شادن معيبد مضحي الحربي",
+    "full_name": "شادن الحربي",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.259@traouf.sa",
@@ -1751,7 +1751,7 @@
   {
     "id": "emp-260",
     "employee_id": "EMP-260",
-    "full_name": "طيف ممدوح هليل العنزي",
+    "full_name": "طيف العنزي",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.260@traouf.sa",
@@ -1762,7 +1762,7 @@
   {
     "id": "emp-261",
     "employee_id": "EMP-261",
-    "full_name": "مها  عوض عواد المضيبري",
+    "full_name": "مها المضيبري",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.261@traouf.sa",
@@ -1773,7 +1773,7 @@
   {
     "id": "emp-262",
     "employee_id": "EMP-262",
-    "full_name": "نوال حمود مطخان العنزي",
+    "full_name": "نوال العنزي",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.262@traouf.sa",
@@ -1784,7 +1784,7 @@
   {
     "id": "emp-263",
     "employee_id": "EMP-263",
-    "full_name": "حجية خالد عايض الحربي",
+    "full_name": "حجية الحربي",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.263@traouf.sa",
@@ -1795,7 +1795,7 @@
   {
     "id": "emp-264",
     "employee_id": "EMP-264",
-    "full_name": "مرام  مرجي  ناوي  الحربي",
+    "full_name": "مرام الحربي",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.264@traouf.sa",
@@ -1806,7 +1806,7 @@
   {
     "id": "emp-265",
     "employee_id": "EMP-265",
-    "full_name": "مشاعل  أحمد محسن الشمري",
+    "full_name": "مشاعل الشمري",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.265@traouf.sa",
@@ -1817,7 +1817,7 @@
   {
     "id": "emp-266",
     "employee_id": "EMP-266",
-    "full_name": "خلود  حمد حمود  الشمري",
+    "full_name": "خلود الشمري",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.266@traouf.sa",
@@ -1828,7 +1828,7 @@
   {
     "id": "emp-267",
     "employee_id": "EMP-267",
-    "full_name": "رويضه حاشم سمير الشمري",
+    "full_name": "رويضه الشمري",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.267@traouf.sa",
@@ -1839,7 +1839,7 @@
   {
     "id": "emp-268",
     "employee_id": "EMP-268",
-    "full_name": "فاطمة  عياد جلوي الشمري",
+    "full_name": "فاطمة الشمري",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.268@traouf.sa",
@@ -1850,7 +1850,7 @@
   {
     "id": "emp-269",
     "employee_id": "EMP-269",
-    "full_name": "الفدناء  عبيد تليعان الشمري",
+    "full_name": "الفدناء الشمري",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.269@traouf.sa",
@@ -1861,7 +1861,7 @@
   {
     "id": "emp-270",
     "employee_id": "EMP-270",
-    "full_name": "ريام محمد عبدالله الخربوش",
+    "full_name": "ريام الخربوش",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.270@traouf.sa",
@@ -1872,7 +1872,7 @@
   {
     "id": "emp-271",
     "employee_id": "EMP-271",
-    "full_name": "نوره  عوض  عواض  الرشيدي",
+    "full_name": "نوره الرشيدي",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.271@traouf.sa",
@@ -1883,7 +1883,7 @@
   {
     "id": "emp-272",
     "employee_id": "EMP-272",
-    "full_name": "خديجة زويد زبن النومسي",
+    "full_name": "خديجة النومسي",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.272@traouf.sa",
@@ -1894,7 +1894,7 @@
   {
     "id": "emp-273",
     "employee_id": "EMP-273",
-    "full_name": "محمد مسير علي الشمري",
+    "full_name": "محمد الشمري",
     "department": "إدارة الاستراتيجية والتميُّز المؤسسي",
     "role": "موظف",
     "email": "emp.273@traouf.sa",
@@ -1905,7 +1905,7 @@
   {
     "id": "emp-274",
     "employee_id": "EMP-274",
-    "full_name": "تهاني سعد فهد البقعاوي",
+    "full_name": "تهاني البقعاوي",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.274@traouf.sa",
@@ -1916,7 +1916,7 @@
   {
     "id": "emp-275",
     "employee_id": "EMP-275",
-    "full_name": "تهاني مفلح خلف الحربي",
+    "full_name": "تهاني الحربي",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.275@traouf.sa",
@@ -1927,7 +1927,7 @@
   {
     "id": "emp-276",
     "employee_id": "EMP-276",
-    "full_name": "هديل  محمد مزعل العنزي",
+    "full_name": "هديل العنزي",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.276@traouf.sa",
@@ -1938,7 +1938,7 @@
   {
     "id": "emp-277",
     "employee_id": "EMP-277",
-    "full_name": "نوف معيقل غربي العنزي",
+    "full_name": "نوف العنزي",
     "department": "مركز عمليات المستفيدين",
     "role": "موظف",
     "email": "emp.277@traouf.sa",
@@ -1949,7 +1949,7 @@
   {
     "id": "emp-278",
     "employee_id": "EMP-278",
-    "full_name": "نوره عبد الرحمن حمد الحوشان",
+    "full_name": "نوره الحوشان",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.278@traouf.sa",
@@ -1960,7 +1960,7 @@
   {
     "id": "emp-279",
     "employee_id": "EMP-279",
-    "full_name": "سطام علي فالح المطيري",
+    "full_name": "سطام المطيري",
     "department": "إدارة الشؤون القانونية",
     "role": "موظف",
     "email": "emp.279@traouf.sa",
@@ -1971,7 +1971,7 @@
   {
     "id": "emp-280",
     "employee_id": "EMP-280",
-    "full_name": "هدى محيميد خالد الشمري",
+    "full_name": "هدى الشمري",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.280@traouf.sa",
@@ -1982,7 +1982,7 @@
   {
     "id": "emp-281",
     "employee_id": "EMP-281",
-    "full_name": "جوهرة غدير صعيوي العنزي",
+    "full_name": "جوهرة العنزي",
     "department": "إدارة الرعاية الاجتماعية",
     "role": "موظف",
     "email": "emp.281@traouf.sa",
@@ -1993,7 +1993,7 @@
   {
     "id": "emp-282",
     "employee_id": "EMP-282",
-    "full_name": "شهد مهلهل مفرح الحربي",
+    "full_name": "شهد الحربي",
     "department": "إدارة الرعاية الاجتماعية",
     "role": "موظف",
     "email": "emp.282@traouf.sa",
@@ -2004,7 +2004,7 @@
   {
     "id": "emp-283",
     "employee_id": "EMP-283",
-    "full_name": "فاطمة  عبدالله  سعد  المضيبري",
+    "full_name": "فاطمة المضيبري",
     "department": "إدارة الرعاية الاجتماعية",
     "role": "موظف",
     "email": "emp.283@traouf.sa",
@@ -2015,7 +2015,7 @@
   {
     "id": "emp-284",
     "employee_id": "EMP-284",
-    "full_name": "فجر جاسر  مثال الظفيري",
+    "full_name": "فجر الظفيري",
     "department": "إدارة الرعاية الاجتماعية",
     "role": "موظف",
     "email": "emp.284@traouf.sa",
@@ -2026,7 +2026,7 @@
   {
     "id": "emp-285",
     "employee_id": "EMP-285",
-    "full_name": "مشاعل معزي طويق المطيري",
+    "full_name": "مشاعل المطيري",
     "department": "إدارة الرعاية الاجتماعية",
     "role": "موظف",
     "email": "emp.285@traouf.sa",
@@ -2037,7 +2037,7 @@
   {
     "id": "emp-286",
     "employee_id": "EMP-286",
-    "full_name": "أنفال خلف سعود الأظليم",
+    "full_name": "أنفال الأظليم",
     "department": "إدارة الرعاية الاجتماعية",
     "role": "موظف",
     "email": "emp.286@traouf.sa",
@@ -2048,7 +2048,7 @@
   {
     "id": "emp-287",
     "employee_id": "EMP-287",
-    "full_name": "خلود عبدالعزيز أحمد الجريوي",
+    "full_name": "خلود الجريوي",
     "department": "إدارة الموارد البشرية",
     "role": "موظف",
     "email": "emp.287@traouf.sa",
@@ -2059,7 +2059,7 @@
   {
     "id": "emp-288",
     "employee_id": "EMP-288",
-    "full_name": "ريم متعب فدعوس الجبلي",
+    "full_name": "ريم الجبلي",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.288@traouf.sa",
@@ -2070,7 +2070,7 @@
   {
     "id": "emp-289",
     "employee_id": "EMP-289",
-    "full_name": "نايف  نوري كريم  الدليمي",
+    "full_name": "نايف الدليمي",
     "department": "إدارة التسويق",
     "role": "موظف",
     "email": "emp.289@traouf.sa",
@@ -2081,7 +2081,7 @@
   {
     "id": "emp-290",
     "employee_id": "EMP-290",
-    "full_name": "مريم سلطان دهام الشمري",
+    "full_name": "مريم الشمري",
     "department": "إدارة الرعاية الاجتماعية",
     "role": "موظف",
     "email": "emp.290@traouf.sa",
@@ -2092,7 +2092,7 @@
   {
     "id": "emp-291",
     "employee_id": "EMP-291",
-    "full_name": "ناديه علي فالح المطيري",
+    "full_name": "ناديه المطيري",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.291@traouf.sa",
@@ -2103,7 +2103,7 @@
   {
     "id": "emp-292",
     "employee_id": "EMP-292",
-    "full_name": "تركيه ديسان شافي العنزي",
+    "full_name": "تركيه العنزي",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.292@traouf.sa",
@@ -2114,7 +2114,7 @@
   {
     "id": "emp-293",
     "employee_id": "EMP-293",
-    "full_name": "ضاري إبراهيم محمد الشمري",
+    "full_name": "ضاري الشمري",
     "department": "إدارة الموارد البشرية",
     "role": "موظف",
     "email": "emp.293@traouf.sa",
@@ -2125,7 +2125,7 @@
   {
     "id": "emp-294",
     "employee_id": "EMP-294",
-    "full_name": "فاطمة غانم علي المطيري",
+    "full_name": "فاطمة المطيري",
     "department": "إدارة التسويق",
     "role": "موظف",
     "email": "emp.294@traouf.sa",
@@ -2136,7 +2136,7 @@
   {
     "id": "emp-295",
     "employee_id": "EMP-295",
-    "full_name": "جزاء سفاح دحام الظفيري",
+    "full_name": "جزاء الظفيري",
     "department": "نادي تراؤف للبنين",
     "role": "موظف",
     "email": "emp.295@traouf.sa",
@@ -2147,7 +2147,7 @@
   {
     "id": "emp-296",
     "employee_id": "EMP-296",
-    "full_name": "روابي  عيد فهيد الشمري",
+    "full_name": "روابي الشمري",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.296@traouf.sa",
@@ -2158,7 +2158,7 @@
   {
     "id": "emp-297",
     "employee_id": "EMP-297",
-    "full_name": "سوريه فهد مطلق الشمري",
+    "full_name": "سوريه الشمري",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.297@traouf.sa",
@@ -2169,7 +2169,7 @@
   {
     "id": "emp-298",
     "employee_id": "EMP-298",
-    "full_name": "عفاف سكر سخيل العنزي",
+    "full_name": "عفاف العنزي",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.298@traouf.sa",
@@ -2180,7 +2180,7 @@
   {
     "id": "emp-299",
     "employee_id": "EMP-299",
-    "full_name": "عهود عبدالرحمن مبارك الرشيدي",
+    "full_name": "عهود الرشيدي",
     "department": "إدارة الرعاية الاجتماعية",
     "role": "موظف",
     "email": "emp.299@traouf.sa",
@@ -2191,7 +2191,7 @@
   {
     "id": "emp-300",
     "employee_id": "EMP-300",
-    "full_name": "وائل موسى جارحي عوض",
+    "full_name": "وائل عوض",
     "department": "نادي تراؤف للبنين",
     "role": "موظف",
     "email": "emp.300@traouf.sa",
@@ -2202,7 +2202,7 @@
   {
     "id": "emp-301",
     "employee_id": "EMP-301",
-    "full_name": "زينب شديد مرزوق الحربي",
+    "full_name": "زينب الحربي",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.301@traouf.sa",
@@ -2213,7 +2213,7 @@
   {
     "id": "emp-302",
     "employee_id": "EMP-302",
-    "full_name": "أفراح  خضير سعد الحربي",
+    "full_name": "أفراح الحربي",
     "department": "إدارة التسويق",
     "role": "موظف",
     "email": "emp.302@traouf.sa",
@@ -2224,7 +2224,7 @@
   {
     "id": "emp-303",
     "employee_id": "EMP-303",
-    "full_name": "سالم محمد رحيل العنزي",
+    "full_name": "سالم العنزي",
     "department": "إدارة التسويق",
     "role": "موظف",
     "email": "emp.303@traouf.sa",
@@ -2235,7 +2235,7 @@
   {
     "id": "emp-304",
     "employee_id": "EMP-304",
-    "full_name": "داليا محمد لهيب الماجدي",
+    "full_name": "داليا الماجدي",
     "department": "إدارة التسويق",
     "role": "موظف",
     "email": "emp.304@traouf.sa",
@@ -2246,7 +2246,7 @@
   {
     "id": "emp-305",
     "employee_id": "EMP-305",
-    "full_name": "عبدالعزيز محمد ضعيف العنزي",
+    "full_name": "عبدالعزيز العنزي",
     "department": "نادي تراؤف للبنين",
     "role": "موظف",
     "email": "emp.305@traouf.sa",
@@ -2257,7 +2257,7 @@
   {
     "id": "emp-306",
     "employee_id": "EMP-306",
-    "full_name": "عبير  حمود خلف العنزي",
+    "full_name": "عبير العنزي",
     "department": "إدارة التسويق",
     "role": "موظف",
     "email": "emp.306@traouf.sa",
@@ -2268,7 +2268,7 @@
   {
     "id": "emp-307",
     "employee_id": "EMP-307",
-    "full_name": "حصه أحمد محمد الفرهود",
+    "full_name": "حصه الفرهود",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.307@traouf.sa",
@@ -2279,7 +2279,7 @@
   {
     "id": "emp-308",
     "employee_id": "EMP-308",
-    "full_name": "نايفة  حمدان  سويد هليل",
+    "full_name": "نايفة هليل",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.308@traouf.sa",
@@ -2290,7 +2290,7 @@
   {
     "id": "emp-309",
     "employee_id": "EMP-309",
-    "full_name": "محمد عبداللطيف عبده محمد",
+    "full_name": "محمد",
     "department": "نادي تراؤف للبنين",
     "role": "موظف",
     "email": "emp.309@traouf.sa",
@@ -2301,7 +2301,7 @@
   {
     "id": "emp-310",
     "employee_id": "EMP-310",
-    "full_name": "هناء هلال سلمان الشمري",
+    "full_name": "هناء الشمري",
     "department": "إدارة الدعم المؤسسي",
     "role": "موظف",
     "email": "emp.310@traouf.sa",
@@ -2312,7 +2312,7 @@
   {
     "id": "emp-311",
     "employee_id": "EMP-311",
-    "full_name": "منيرة عيسى نهار الهدباني",
+    "full_name": "منيرة الهدباني",
     "department": "إدارة الموارد البشرية",
     "role": "موظف",
     "email": "emp.311@traouf.sa",
@@ -2323,7 +2323,7 @@
   {
     "id": "emp-312",
     "employee_id": "EMP-312",
-    "full_name": "عبدالعزيز  جدعان إبراهيم الشمري",
+    "full_name": "عبدالعزيز الشمري",
     "department": "نادي تراؤف للبنين",
     "role": "موظف",
     "email": "emp.312@traouf.sa",
@@ -2334,7 +2334,7 @@
   {
     "id": "emp-313",
     "employee_id": "EMP-313",
-    "full_name": "شيخة خالد وديد الميموني",
+    "full_name": "شيخة الميموني",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.313@traouf.sa",
@@ -2345,7 +2345,7 @@
   {
     "id": "emp-314",
     "employee_id": "EMP-314",
-    "full_name": "عبدية بنت علي فرج",
+    "full_name": "عبدية فرج",
     "department": "إدارة الدعم المؤسسي",
     "role": "موظف",
     "email": "emp.314@traouf.sa",
@@ -2356,7 +2356,7 @@
   {
     "id": "emp-315",
     "employee_id": "EMP-315",
-    "full_name": "أيمن عبدالعليم عبدالعاطي عماره",
+    "full_name": "أيمن عماره",
     "department": "نادي تراؤف للبنين",
     "role": "موظف",
     "email": "emp.315@traouf.sa",
@@ -2367,7 +2367,7 @@
   {
     "id": "emp-316",
     "employee_id": "EMP-316",
-    "full_name": "جواهر شويط سعود السبيعي",
+    "full_name": "جواهر السبيعي",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.316@traouf.sa",
@@ -2378,7 +2378,7 @@
   {
     "id": "emp-317",
     "employee_id": "EMP-317",
-    "full_name": "الهنوف علي محمد الحربي",
+    "full_name": "الهنوف الحربي",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.317@traouf.sa",
@@ -2389,7 +2389,7 @@
   {
     "id": "emp-318",
     "employee_id": "EMP-318",
-    "full_name": "مها سعد غضبان ابن شمسة",
+    "full_name": "مها شمسة",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.318@traouf.sa",
@@ -2400,7 +2400,7 @@
   {
     "id": "emp-319",
     "employee_id": "EMP-319",
-    "full_name": "ياسمين عوض صليبي المطيري",
+    "full_name": "ياسمين المطيري",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.319@traouf.sa",
@@ -2411,7 +2411,7 @@
   {
     "id": "emp-320",
     "employee_id": "EMP-320",
-    "full_name": "عيده  خالد غزاي المطيري",
+    "full_name": "عيده المطيري",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.320@traouf.sa",
@@ -2422,7 +2422,7 @@
   {
     "id": "emp-321",
     "employee_id": "EMP-321",
-    "full_name": "سليمان عبدالعزيز صالح اللحيدان",
+    "full_name": "سليمان اللحيدان",
     "department": "إدارة التسويق",
     "role": "موظف",
     "email": "emp.321@traouf.sa",
@@ -2433,7 +2433,7 @@
   {
     "id": "emp-322",
     "employee_id": "EMP-322",
-    "full_name": "وفاء علي فرج فرج",
+    "full_name": "وفاء فرج",
     "department": "إدارة الدعم المؤسسي",
     "role": "موظف",
     "email": "emp.322@traouf.sa",
@@ -2444,7 +2444,7 @@
   {
     "id": "emp-323",
     "employee_id": "EMP-323",
-    "full_name": "مشعل حجاج فرحان الشمري",
+    "full_name": "مشعل الشمري",
     "department": "إدارة التسويق",
     "role": "موظف",
     "email": "emp.323@traouf.sa",
@@ -2455,7 +2455,7 @@
   {
     "id": "emp-324",
     "employee_id": "EMP-324",
-    "full_name": "شيمة  حمود عواد الشمري",
+    "full_name": "شيمة الشمري",
     "department": "مركز عمليات المستفيدين",
     "role": "موظف",
     "email": "emp.324@traouf.sa",
@@ -2466,7 +2466,7 @@
   {
     "id": "emp-325",
     "employee_id": "EMP-325",
-    "full_name": "أبرار بنت صالح زين الزبيدي",
+    "full_name": "أبرار الزبيدي",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.325@traouf.sa",
@@ -2477,7 +2477,7 @@
   {
     "id": "emp-326",
     "employee_id": "EMP-326",
-    "full_name": "عبير محمد عويد العنزي",
+    "full_name": "عبير العنزي",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.326@traouf.sa",
@@ -2488,7 +2488,7 @@
   {
     "id": "emp-327",
     "employee_id": "EMP-327",
-    "full_name": "رضية بنت محمد حسين محمد",
+    "full_name": "رضية محمد",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.327@traouf.sa",
@@ -2499,7 +2499,7 @@
   {
     "id": "emp-328",
     "employee_id": "EMP-328",
-    "full_name": "مها عويض علي المطيري",
+    "full_name": "مها المطيري",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.328@traouf.sa",
@@ -2510,7 +2510,7 @@
   {
     "id": "emp-329",
     "employee_id": "EMP-329",
-    "full_name": "شمسة بنت عايد مزعل العنزي",
+    "full_name": "شمسة العنزي",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.329@traouf.sa",
@@ -2521,7 +2521,7 @@
   {
     "id": "emp-330",
     "employee_id": "EMP-330",
-    "full_name": "أروى بنت علي عبدالله المطوع",
+    "full_name": "أروى المطوع",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.330@traouf.sa",
@@ -2532,7 +2532,7 @@
   {
     "id": "emp-331",
     "employee_id": "EMP-331",
-    "full_name": "لمياء مضحي سالم الشمري",
+    "full_name": "لمياء الشمري",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.331@traouf.sa",
@@ -2543,7 +2543,7 @@
   {
     "id": "emp-332",
     "employee_id": "EMP-332",
-    "full_name": "ريم غريب محمد الظفيري",
+    "full_name": "ريم الظفيري",
     "department": "مركز عمليات المستفيدين",
     "role": "موظف",
     "email": "emp.332@traouf.sa",
@@ -2554,7 +2554,7 @@
   {
     "id": "emp-333",
     "employee_id": "EMP-333",
-    "full_name": "رومية  عبيد فريح الشمري",
+    "full_name": "رومية الشمري",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.333@traouf.sa",
@@ -2565,7 +2565,7 @@
   {
     "id": "emp-334",
     "employee_id": "EMP-334",
-    "full_name": "نجاة بنت عايد هزاع الحربي",
+    "full_name": "نجاة الحربي",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.334@traouf.sa",
@@ -2576,7 +2576,7 @@
   {
     "id": "emp-335",
     "employee_id": "EMP-335",
-    "full_name": "منى  علي دخيل الله السهلي",
+    "full_name": "منى السهلي",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.335@traouf.sa",
@@ -2587,7 +2587,7 @@
   {
     "id": "emp-336",
     "employee_id": "EMP-336",
-    "full_name": "ملاء بنت مشعان سعد الحربي",
+    "full_name": "ملاء الحربي",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.336@traouf.sa",
@@ -2598,7 +2598,7 @@
   {
     "id": "emp-337",
     "employee_id": "EMP-337",
-    "full_name": "خلود بنت مذري عبدالله العنزي",
+    "full_name": "خلود العنزي",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.337@traouf.sa",
@@ -2609,7 +2609,7 @@
   {
     "id": "emp-338",
     "employee_id": "EMP-338",
-    "full_name": "عبير بنت عبدالله سليمان الحامد",
+    "full_name": "عبير الحامد",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.338@traouf.sa",
@@ -2620,7 +2620,7 @@
   {
     "id": "emp-339",
     "employee_id": "EMP-339",
-    "full_name": "مشاعل  عويد رمضان الشمري",
+    "full_name": "مشاعل الشمري",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.339@traouf.sa",
@@ -2631,7 +2631,7 @@
   {
     "id": "emp-340",
     "employee_id": "EMP-340",
-    "full_name": "أريج صفوق نزال العنزي",
+    "full_name": "أريج العنزي",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.340@traouf.sa",
@@ -2642,7 +2642,7 @@
   {
     "id": "emp-341",
     "employee_id": "EMP-341",
-    "full_name": "نورة  عثمان ماضي الماضي",
+    "full_name": "نورة الماضي",
     "department": "إدارة التسويق",
     "role": "موظف",
     "email": "emp.341@traouf.sa",
@@ -2653,7 +2653,7 @@
   {
     "id": "emp-342",
     "employee_id": "EMP-342",
-    "full_name": "إيمان محمد مديبغ العنزي",
+    "full_name": "إيمان العنزي",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.342@traouf.sa",
@@ -2664,7 +2664,7 @@
   {
     "id": "emp-343",
     "employee_id": "EMP-343",
-    "full_name": "تركي بن بريك بن محمد الجميلي",
+    "full_name": "تركي الجميلي",
     "department": "إدارة الاستراتيجية والتميُّز المؤسسي",
     "role": "موظف",
     "email": "emp.343@traouf.sa",
@@ -2675,7 +2675,7 @@
   {
     "id": "emp-344",
     "employee_id": "EMP-344",
-    "full_name": "نجلاء  سند حمود الحربي",
+    "full_name": "نجلاء الحربي",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.344@traouf.sa",
@@ -2686,7 +2686,7 @@
   {
     "id": "emp-345",
     "employee_id": "EMP-345",
-    "full_name": "منال بنت علي شايع المسعر",
+    "full_name": "منال المسعر",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.345@traouf.sa",
@@ -2697,7 +2697,7 @@
   {
     "id": "emp-346",
     "employee_id": "EMP-346",
-    "full_name": "مها بنت طلب الشمري",
+    "full_name": "مها الشمري",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.346@traouf.sa",
@@ -2708,7 +2708,7 @@
   {
     "id": "emp-347",
     "employee_id": "EMP-347",
-    "full_name": "عائشة بنت أحمد العنزي",
+    "full_name": "عائشة العنزي",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.347@traouf.sa",
@@ -2719,7 +2719,7 @@
   {
     "id": "emp-348",
     "employee_id": "EMP-348",
-    "full_name": "عائشة بنت صلاح الحربي",
+    "full_name": "عائشة الحربي",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.348@traouf.sa",
@@ -2730,7 +2730,7 @@
   {
     "id": "emp-349",
     "employee_id": "EMP-349",
-    "full_name": "تحرير بنت عافي العنزي",
+    "full_name": "تحرير العنزي",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.349@traouf.sa",
@@ -2741,7 +2741,7 @@
   {
     "id": "emp-350",
     "employee_id": "EMP-350",
-    "full_name": "ريم بنت نزال الهزيمي",
+    "full_name": "ريم الهزيمي",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.350@traouf.sa",
@@ -2752,7 +2752,7 @@
   {
     "id": "emp-351",
     "employee_id": "EMP-351",
-    "full_name": "جواهر بنت محمد العنزي",
+    "full_name": "جواهر العنزي",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.351@traouf.sa",
@@ -2763,7 +2763,7 @@
   {
     "id": "emp-352",
     "employee_id": "EMP-352",
-    "full_name": "أميرة بنت لطيف الظفيري",
+    "full_name": "أميرة الظفيري",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.352@traouf.sa",
@@ -2774,7 +2774,7 @@
   {
     "id": "emp-353",
     "employee_id": "EMP-353",
-    "full_name": "عهود عبدالعزيز حميدان الشمري",
+    "full_name": "عهود الشمري",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.353@traouf.sa",
@@ -2785,7 +2785,7 @@
   {
     "id": "emp-354",
     "employee_id": "EMP-354",
-    "full_name": "نايفه مفلح حويط الحربي",
+    "full_name": "نايفه الحربي",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.354@traouf.sa",
@@ -2796,7 +2796,7 @@
   {
     "id": "emp-355",
     "employee_id": "EMP-355",
-    "full_name": "حياة بنت محمد الصلبي",
+    "full_name": "حياة الصلبي",
     "department": "إدارة الرعاية الاجتماعية",
     "role": "موظف",
     "email": "emp.355@traouf.sa",
@@ -2807,7 +2807,7 @@
   {
     "id": "emp-356",
     "employee_id": "EMP-356",
-    "full_name": "محمد بن سليمان رحيل العنزي",
+    "full_name": "محمد العنزي",
     "department": "إدارة الدعم المؤسسي",
     "role": "موظف",
     "email": "emp.356@traouf.sa",
@@ -2818,7 +2818,7 @@
   {
     "id": "emp-357",
     "employee_id": "EMP-357",
-    "full_name": "أحلام بنت علي أحمد نجمي",
+    "full_name": "أحلام نجمي",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.357@traouf.sa",
@@ -2829,7 +2829,7 @@
   {
     "id": "emp-358",
     "employee_id": "EMP-358",
-    "full_name": "نورة بنت علي صالح الرشودي",
+    "full_name": "نورة الرشودي",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.358@traouf.sa",
@@ -2840,7 +2840,7 @@
   {
     "id": "emp-359",
     "employee_id": "EMP-359",
-    "full_name": "هاجر بنت نهار سمير الرشيدي",
+    "full_name": "هاجر الرشيدي",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.359@traouf.sa",
@@ -2851,7 +2851,7 @@
   {
     "id": "emp-360",
     "employee_id": "EMP-360",
-    "full_name": "مرزوقه بنت سعد الحربي",
+    "full_name": "مرزوقه الحربي",
     "department": "نادي تراؤف للبنات",
     "role": "موظف",
     "email": "emp.360@traouf.sa",
@@ -2862,7 +2862,7 @@
   {
     "id": "emp-361",
     "employee_id": "EMP-361",
-    "full_name": "يوسف أحمد محمد العصيلي",
+    "full_name": "يوسف العصيلي",
     "department": "إدارة الدعم المؤسسي",
     "role": "موظف",
     "email": "emp.361@traouf.sa",
@@ -2873,7 +2873,7 @@
   {
     "id": "emp-362",
     "employee_id": "EMP-362",
-    "full_name": "حمدان بن لافي حمدان الشمري",
+    "full_name": "حمدان الشمري",
     "department": "نادي تراؤف للبنين",
     "role": "موظف",
     "email": "emp.362@traouf.sa",
